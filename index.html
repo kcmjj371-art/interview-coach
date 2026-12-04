@@ -85,6 +85,8 @@ ul{margin:0;padding-left:1.15em;font-size:.9rem}
 .popbox img{width:100%;height:auto;border-radius:8px;display:block}
 .popbtns{position:sticky;bottom:0;background:var(--surface);padding:4px 0}
 .popbtns button{flex:1 1 120px}
+label.chk{display:flex;align-items:center;gap:8px;font-weight:400;font-size:.9rem;margin:6px 0 0}
+label.chk input{width:18px;height:18px}
 .dhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
 [hidden]{display:none !important}
 </style>
@@ -134,7 +136,7 @@ const MARKERS = /(첫째|둘째|셋째|넷째|첫 번째|두 번째|세 번째|�
 const HEDGES = /(것 같습니다|것 같아요|것 같은데|라고 생각합니다)/g;
 
 /* ---------- 상태 ---------- */
-const S = {bank:"mix", prepMin:15, mode:"whisper", prep:[], inst:null, idx:0, res:{}, memo:""};
+const S = {bank:"mix", prepMin:15, mode:"whisper", gpu:true, prep:[], inst:null, idx:0, res:{}, memo:""};
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 let tick=null, interviewEnd=0, wake=null;
 /* 녹음 장치 */
@@ -180,12 +182,14 @@ function viewSetup(){
     $("option",{value:"15",text:"15분 (실전과 동일)"}), $("option",{value:"5",text:"5분 (단축 연습)"}), $("option",{value:"1",text:"1분 (기능 확인용)"}));
   prepSel.value=String(S.prepMin); prepSel.addEventListener("change",()=>{S.prepMin=Number(prepSel.value);});
   const srSel=$("select",{id:"sr"},
-    $("option",{value:"whisper",text:"기기 안 변환: Whisper base (기본)"}),
+    $("option",{value:"whisper",text:"기기 안 변환: Whisper base (기본, 빠름)"}),
+    $("option",{value:"wsmall",text:"기기 안 변환: Whisper small (정확도 우선, 내려받기 큼)"}),
     $("option",{value:"moon",text:"기기 안 변환: Moonshine 한국어 (비교용, 비상업 라이선스)"}),
     $("option",{value:"live",text:SR?"실시간 받아 적기 (브라우저 내장)":"실시간 받아 적기 (이 브라우저는 미지원)"}),
     $("option",{value:"off",text:"끄기: 녹음과 말 패턴 분석만"}));
   if(!SR) srSel.querySelector('option[value="live"]').disabled=true;
   srSel.value=S.mode; srSel.addEventListener("change",()=>{S.mode=srSel.value;});
+  const gpuChk=$("input",{type:"checkbox",id:"gpu"}); gpuChk.checked=S.gpu; gpuChk.addEventListener("change",()=>{S.gpu=gpuChk.checked;});
   const hist=loadHist();
   const chk=$("section",{class:"card"},
       $("h2",{text:"마이크 점검"}),
@@ -202,7 +206,8 @@ function viewSetup(){
       $("div",{class:"row"},
         $("div",{class:"grow"}, $("label",{for:"bank",text:"문항 영역"}), bankSel),
         $("div",{class:"grow"}, $("label",{for:"prep",text:"구상 시간"}), prepSel)),
-      $("div",null, $("label",{for:"sr",text:"답변 글자 변환"}), srSel, $("p",{class:"sub",text:"기기 안 변환은 답변이 끝난 뒤 휴대전화 안에서 글자로 바꿉니다. 처음 한 번 모델 파일을 내려받으므로 와이파이에서 마이크 점검을 먼저 해 두세요."})),
+      $("div",null, $("label",{for:"sr",text:"답변 글자 변환"}), srSel, $("p",{class:"sub",text:"기기 안 변환은 답변이 끝난 뒤 휴대전화 안에서 글자로 바꿉니다. 처음 한 번 모델 파일을 내려받으므로 와이파이에서 마이크 점검을 먼저 해 두세요."}),
+        $("label",{class:"chk",for:"gpu"}, gpuChk, " 그래픽 가속 사용 (빠름. 글자가 이상하게 나오면 끄세요)")),
       $("div",{class:"row"},
         $("button",{onclick:()=>{S.res={};S.memo="";viewPrep();},text:"구상 시작"}),
         $("button",{class:"ghost",onclick:()=>{pick();viewSetup();},text:"문항 다시 뽑기"})),
@@ -338,7 +343,7 @@ async function finishQ(timeUp){
   if(timeUp || S.idx>=order().length-1) viewResult(); else { S.idx++; viewInterview(); }
 }
 /* ---------- 기기 안 글자 변환 ---------- */
-const isDev = () => S.mode==="moon" || S.mode==="whisper";
+const isDev = () => S.mode==="moon" || S.mode==="whisper" || S.mode==="wsmall";
 let sttWorker=null, sttSeq=0; const sttWait={};
 function sttEnsure(){
   if(sttWorker) return;
@@ -366,9 +371,9 @@ async function sttRun(blob, onProg){
   if(!window.Worker) throw new Error("이 브라우저는 기기 안 변환을 지원하지 않습니다.");
   let pcm; try{ pcm=await decodePCM(blob); }catch(e){ throw new Error("녹음 파일을 읽지 못했습니다. ("+(e&&e.name||"오류")+")"); }
   sttEnsure(); const id=++sttSeq, model=S.mode;
-  return new Promise((res,rej)=>{ sttWait[id]={res,rej,onProg}; sttWorker.postMessage({type:"run",id,model,pcm},[pcm.buffer]); });
+  return new Promise((res,rej)=>{ sttWait[id]={res,rej,onProg}; sttWorker.postMessage({type:"run",id,model,pcm,gpu:S.gpu},[pcm.buffer]); });
 }
-const sttDoneMsg = (d,dur) => "변환 완료: 녹음 "+Math.round(dur)+"초를 "+(d.ms/1000).toFixed(1)+"초에 변환"+(d.loadMs>3000?" (모델 준비 "+Math.round(d.loadMs/1000)+"초)":"");
+const sttDoneMsg = (d,dur) => "변환 완료: 녹음 "+Math.round(dur)+"초를 "+(d.ms/1000).toFixed(1)+"초에 변환, "+(d.device==="webgpu"?"그래픽 가속":"일반 방식")+(d.loadMs>3000?" (모델 준비 "+Math.round(d.loadMs/1000)+"초)":"");
 /* ---------- 마이크 점검 ---------- */
 async function micCheck(){
   const btn=document.getElementById("chkbtn"), out=document.getElementById("chkout"); if(phase!=="ready") return;
