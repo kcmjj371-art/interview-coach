@@ -136,6 +136,7 @@ let recog=null, srOK=false, srBase="", srSess="", srInterim="", srEndHook=null, 
 
 const $ = (t,p,...kids)=>{const e=document.createElement(t); if(p) for(const k in p){ if(k==="class") e.className=p[k]; else if(k==="text") e.textContent=p[k]; else if(k.startsWith("on")) e.addEventListener(k.slice(2),p[k]); else e.setAttribute(k,p[k]); } for(const c of kids.flat()){ if(c!=null) e.append(c);} return e;};
 const app = document.getElementById("app");
+const setKids = (el,...kids) => el.replaceChildren(...kids.flat().filter(k=>k!=null));
 const shuffle = a => {a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a;};
 const fmt = s => {s=Math.max(0,Math.round(s)); return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");};
 const order = () => [...S.prep, S.inst];
@@ -350,7 +351,7 @@ async function micCheck(){
   else if(!S.srWanted) add("no","받아 적기 꺼짐");
   else if(r.text) add("ok","받아 적기 작동");
   else { add("no","받아 적기 결과 없음"); tips.push("이 기기에서는 녹음과 받아 적기를 함께 쓰기 어려울 수 있습니다. 다시 점검해도 같으면 '음성 받아 적기'를 끄고, 결과 화면에서 답변을 직접 입력하세요."); }
-  out.replaceChildren($("div",{class:"chips"},chips),
+  setKids(out, $("div",{class:"chips"},chips),
     r.text?$("p",{class:"sub",text:"받아 적은 내용: "+r.text}):null,
     r.url?$("div",null,$("label",{text:"방금 녹음 다시 듣기"}),$("audio",{controls:"",src:r.url,preload:"metadata"})):$("p",{class:"sub",text:"이 브라우저에서는 다시 듣기를 쓸 수 없습니다. 말 패턴 분석은 가능합니다."}),
     tips.length?$("ul",null,tips.map(t=>$("li",{text:t}))):null);
@@ -461,7 +462,7 @@ function viewResult(){
         cell("억양 폭", a.pitchRange?a.pitchRange.toFixed(1)+"반음":"-"); cell("후반 음량 변화", (a.volTrend>=0?"+":"")+a.volTrend.toFixed(1)+"dB");
       } else if(a){ cell("답변 시간", fmt(a.dur)); }
       cell("글자 수", String(x.chars)); cell("군말", x.fill+"회"); cell("구조 표지", x.mark+"개 / 요구 "+x.need+"가지");
-      card.replaceChildren(qBlock(q,tag),
+      setKids(card, qBlock(q,tag),
         r.url?$("audio",{controls:"",src:r.url,preload:"metadata"}):null,
         $("div",{class:"chips"}, js.map(j=>$("span",{class:"chip "+j.lv,text:j.t}))),
         cv, $("div",{class:"legend"},
