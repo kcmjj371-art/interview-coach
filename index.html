@@ -134,7 +134,7 @@ const MARKERS = /(첫째|둘째|셋째|넷째|첫 번째|두 번째|세 번째|�
 const HEDGES = /(것 같습니다|것 같아요|것 같은데|라고 생각합니다)/g;
 
 /* ---------- 상태 ---------- */
-const S = {bank:"mix", prepMin:15, mode:"moon", prep:[], inst:null, idx:0, res:{}, memo:""};
+const S = {bank:"mix", prepMin:15, mode:"whisper", prep:[], inst:null, idx:0, res:{}, memo:""};
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 let tick=null, interviewEnd=0, wake=null;
 /* 녹음 장치 */
@@ -180,8 +180,8 @@ function viewSetup(){
     $("option",{value:"15",text:"15분 (실전과 동일)"}), $("option",{value:"5",text:"5분 (단축 연습)"}), $("option",{value:"1",text:"1분 (기능 확인용)"}));
   prepSel.value=String(S.prepMin); prepSel.addEventListener("change",()=>{S.prepMin=Number(prepSel.value);});
   const srSel=$("select",{id:"sr"},
-    $("option",{value:"moon",text:"기기 안 변환: Moonshine 한국어 (권장)"}),
-    $("option",{value:"whisper",text:"기기 안 변환: Whisper base (비교용)"}),
+    $("option",{value:"whisper",text:"기기 안 변환: Whisper base (기본)"}),
+    $("option",{value:"moon",text:"기기 안 변환: Moonshine 한국어 (비교용, 비상업 라이선스)"}),
     $("option",{value:"live",text:SR?"실시간 받아 적기 (브라우저 내장)":"실시간 받아 적기 (이 브라우저는 미지원)"}),
     $("option",{value:"off",text:"끄기: 녹음과 말 패턴 분석만"}));
   if(!SR) srSel.querySelector('option[value="live"]').disabled=true;
