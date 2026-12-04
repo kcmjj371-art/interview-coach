@@ -78,6 +78,9 @@ th:first-child,td:first-child{text-align:left}
 .err{color:var(--crit);font-weight:600}
 ul{margin:0;padding-left:1.15em;font-size:.9rem}
 #chkout{display:flex;flex-direction:column;gap:10px}
+.diag{display:flex;flex-direction:column;gap:8px}
+.drow{background:var(--bg);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;font-size:.92rem}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
 [hidden]{display:none !important}
 </style>
 </head>
@@ -182,7 +185,7 @@ function viewSetup(){
       $("p",{class:"sub",text:"연습 전에 소리가 잘 들어오는지 5초 동안 확인합니다. 버튼을 누르고 \"안녕하십니까, 수험번호 1번입니다\"라고 말해 보세요."}),
       $("div",{class:"meter",hidden:"","aria-hidden":"true"}, $("i",{id:"chkmeter"})),
       $("p",{class:"live",id:"chklive",hidden:"","aria-live":"polite"}),
-      $("div",{class:"row"}, $("button",{class:"ghost",id:"chkbtn",onclick:micCheck,text:"마이크 점검 시작"})),
+      $("div",{class:"row"}, $("button",{class:"ghost",id:"chkbtn",onclick:micCheck,text:"마이크 점검 시작"}), $("button",{class:"ghost",id:"diagbtn",onclick:micDiag,text:"안 될 때: 문제 진단"})),
       $("div",{id:"chkout"}));
   const cards=[ chk, $("section",{class:"card"},
       $("h2",{text:"오늘의 문항 세트"}),
@@ -332,14 +335,14 @@ async function micCheck(){
   const btn=document.getElementById("chkbtn"), out=document.getElementById("chkout"); if(phase!=="ready") return;
   btn.disabled=true; out.replaceChildren();
   meterEl=document.getElementById("chkmeter"); liveEl=document.getElementById("chklive"); liveEl.hidden=false; meterEl.parentNode.hidden=false;
-  try{ await beginCapture(); }catch(e){ phase="ready"; liveEl.hidden=true; meterEl.parentNode.hidden=true; out.replaceChildren($("p",{class:"err",text:micErr(e)})); btn.disabled=false; return; }
+  try{ await beginCapture(); }catch(e){ phase="ready"; liveEl.hidden=true; meterEl.parentNode.hidden=true; setKids(out, $("p",{class:"err",text:micErr(e)}), $("p",{class:"sub",text:"원인을 찾으려면 '안 될 때: 문제 진단'을 눌러 주세요."})); btn.disabled=false; return; }
   let left=5; btn.textContent="말해 주세요 "+left;
   const iv=setInterval(()=>{ left--; if(left>0) btn.textContent="말해 주세요 "+left; },1000);
   await new Promise(r=>setTimeout(r,5000)); clearInterval(iv);
   const r=await endCapture(); releaseMic();
   const db=r.frames.map(f=>f[1]), floor=pct(db,.1), top=pct(db,.95), span=top-floor, chips=[], tips=[];
   const add=(lv,t)=>chips.push($("span",{class:"chip "+lv,text:t}));
-  if(db.length<20 || span<6){ add("bad","소리가 거의 들어오지 않음"); tips.push("마이크 권한이 허용되어 있는지, 통화나 다른 앱이 마이크를 쓰고 있지 않은지 확인해 주세요."); }
+  if(db.length<20 || span<6){ add("bad","소리가 거의 들어오지 않음"); tips.push("'안 될 때: 문제 진단'을 눌러 원인을 확인해 주세요."); }
   else {
     if(r.clips>3){ add("no","소리가 너무 커서 찌그러짐"); tips.push("휴대전화를 입에서 조금 더 떨어뜨려 두세요."); }
     else if(top<-42){ add("no","목소리가 작게 들어옴"); tips.push("휴대전화를 입 쪽으로 한 뼘 거리까지 가까이 두세요."); }
@@ -357,6 +360,68 @@ async function micCheck(){
     tips.length?$("ul",null,tips.map(t=>$("li",{text:t}))):null);
   liveEl.hidden=true; meterEl.parentNode.hidden=true;
   btn.disabled=false; btn.textContent="다시 점검";
+}
+/* ---------- 문제 진단 ---------- */
+async function micDiag(){
+  if(phase!=="ready") return;
+  const btn=document.getElementById("diagbtn"), out=document.getElementById("chkout"); btn.disabled=true;
+  setKids(out, $("p",{class:"sub",text:"진단 중입니다. 마이크 허용을 물으면 허용을 누르고, 2초 동안 아무 말이나 해 주세요."}));
+  const rows=[]; const add=(name,lv,msg,fix)=>rows.push({name,lv,msg,fix:fix||""});
+  const ua=navigator.userAgent;
+  add("보안 연결", window.isSecureContext?"ok":"bad", window.isSecureContext?"https로 연결됨":"https 연결이 아님", window.isSecureContext?"":"주소가 https://로 시작하는지 확인하고 다시 접속하세요.");
+  const inapp=/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp/i.test(ua);
+  add("브라우저 종류", inapp?"no":"ok", inapp?"다른 앱 안에서 열린 화면임":"일반 브라우저", inapp?"카카오톡 등 앱 안의 화면에서는 마이크가 막힐 수 있습니다. 화면 메뉴에서 '다른 브라우저로 열기'를 눌러 크롬이나 사파리로 여세요.":"");
+  const hasGUM=!!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  add("마이크 사용 기능", hasGUM?"ok":"bad", hasGUM?"지원함":"이 브라우저는 마이크 사용을 지원하지 않음", hasGUM?"":"크롬(안드로이드) 또는 사파리(아이폰) 최신 버전으로 여세요.");
+  add("다시 듣기 기능", window.MediaRecorder?"ok":"no", window.MediaRecorder?"지원함":"지원하지 않음", window.MediaRecorder?"":"다시 듣기만 안 되고 말 패턴 분석은 가능합니다.");
+  add("받아 적기 기능", SR?"ok":"no", SR?"지원함":"지원하지 않음", SR?"":"결과 화면에서 답변을 직접 입력하거나 키보드의 음성 입력을 쓰세요. 크롬에서는 지원됩니다.");
+  let perm="unknown";
+  try{ if(navigator.permissions && navigator.permissions.query){ perm=(await navigator.permissions.query({name:"microphone"})).state; } }catch(e){}
+  const permTxt={granted:"허용됨", denied:"차단됨", prompt:"아직 묻지 않음", unknown:"확인할 수 없음"}[perm]||perm;
+  add("사이트 마이크 권한", perm==="denied"?"bad":perm==="granted"?"ok":"no", permTxt, perm==="denied"?"주소창 왼쪽의 자물쇠(또는 설정) 표시를 눌러 권한에서 마이크를 '허용'으로 바꾼 뒤 새로고침하세요.":"");
+  if(hasGUM){
+    try{ const devs=await navigator.mediaDevices.enumerateDevices(); const n=devs.filter(d=>d.kind==="audioinput").length;
+      add("마이크 장치", n?"ok":"bad", n?n+"개 감지됨":"감지된 마이크 없음", n?"":"이어폰이나 블루투스 마이크 연결 상태를 확인하고, 기기를 다시 시작해 보세요."); }catch(e){}
+    let st=null, ctx=null;
+    try{
+      st=await navigator.mediaDevices.getUserMedia({audio:true});
+      const tr=st.getAudioTracks()[0];
+      add("마이크 연결", "ok", tr&&tr.label?tr.label:"연결됨");
+      if(tr && tr.muted) add("마이크 음소거", "bad", "마이크가 음소거 상태임", "기기나 이어폰의 마이크 음소거를 풀어 주세요.");
+      ctx=new (window.AudioContext||window.webkitAudioContext)(); await ctx.resume();
+      const src=ctx.createMediaStreamSource(st), an=ctx.createAnalyser(); an.fftSize=2048; src.connect(an);
+      const buf=new Float32Array(an.fftSize); let mx=-120;
+      for(let i=0;i<20;i++){ await new Promise(r=>setTimeout(r,100)); an.getFloatTimeDomainData(buf); let s=0; for(let k=0;k<buf.length;k++) s+=buf[k]*buf[k]; mx=Math.max(mx, 20*Math.log10(Math.sqrt(s/buf.length)+1e-7)); }
+      if(mx<-80) add("소리 입력", "bad", "연결은 되었으나 소리가 들어오지 않음", "블루투스 이어폰이 연결되어 있으면 끊고 다시 시도하세요. 통화, 녹음, 화상회의 앱이 켜져 있으면 종료하세요.");
+      else if(mx<-50) add("소리 입력", "no", "소리가 매우 작게 들어옴 (최대 "+mx.toFixed(0)+"dB)", "마이크 구멍이 케이스나 손에 막히지 않았는지 확인하고, 입 가까이에서 말해 보세요.");
+      else add("소리 입력", "ok", "소리가 들어옴 (최대 "+mx.toFixed(0)+"dB)");
+    }catch(e){
+      const n=e&&e.name||"오류";
+      if(n==="NotAllowedError"||n==="SecurityError") add("마이크 연결", "bad", "권한이 없어 연결하지 못함", perm==="denied"
+        ? "사이트 권한이 차단되어 있습니다. 주소창 왼쪽 표시 → 권한 → 마이크 허용 후 새로고침하세요."
+        : "휴대전화 설정에서 브라우저 앱의 마이크 권한이 꺼져 있을 수 있습니다. 설정 → 애플리케이션 → Chrome(또는 Safari) → 권한 → 마이크를 허용하세요. 허용 창에서 '거부'를 눌렀다면 새로고침 후 다시 허용하세요.");
+      else if(n==="NotFoundError"||n==="OverconstrainedError") add("마이크 연결", "bad", "사용할 마이크를 찾지 못함", "이어폰이나 블루투스 연결을 확인하고 기기를 다시 시작해 보세요.");
+      else if(n==="NotReadableError"||n==="AbortError") add("마이크 연결", "bad", "다른 앱이 마이크를 쓰고 있음", "통화, 녹음, 화상회의, 음성 비서 앱을 종료한 뒤 다시 시도하세요. 계속되면 기기를 다시 시작하세요.");
+      else add("마이크 연결", "bad", "연결 실패 ("+n+")", "페이지를 새로고침한 뒤 다시 시도하세요.");
+    }finally{
+      try{ if(st) st.getTracks().forEach(t=>t.stop()); }catch(e){}
+      try{ if(ctx) ctx.close(); }catch(e){}
+    }
+  }
+  const bad=rows.filter(r=>r.lv==="bad").length, warn=rows.filter(r=>r.lv==="no").length;
+  const msg=$("span",{class:"sub"}), box=$("textarea",{id:"diagbox",readonly:""}); box.hidden=true;
+  const report=()=>["[마이크 문제 진단 결과]", ...rows.map(r=>"- "+r.name+": "+r.msg), "기기 정보: "+ua].join("\n");
+  setKids(out,
+    $("h3",{text: bad?"문제 "+bad+"건을 찾았습니다":warn?"마이크는 정상이며 참고 사항 "+warn+"건이 있습니다":"문제를 찾지 못했습니다. 마이크는 정상입니다"}),
+    $("div",{class:"diag"}, rows.map(r=>$("div",{class:"drow"},
+      $("div",{class:"dhead"}, $("b",{text:r.name}), $("span",{class:"chip "+r.lv,text:r.lv==="ok"?"정상":r.lv==="bad"?"문제":"참고"})),
+      $("p",{class:"sub",text:r.msg}), r.fix?$("p",{text:r.fix}):null))),
+    $("div",{class:"row"}, $("button",{class:"ghost",onclick:()=>{ const t=report();
+        const fail=()=>{ box.hidden=false; box.value=t; box.focus(); box.select(); msg.textContent="아래 글을 전체 선택해 복사해 주세요."; };
+        if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(()=>{msg.textContent="복사했습니다.";}).catch(fail); else fail(); },text:"진단 결과 복사"}), msg),
+    box,
+    $("p",{class:"note",text:"해결되지 않으면 진단 결과를 복사해 제작자에게 보내 주세요. 기기 종류와 브라우저 정보가 함께 담깁니다."}));
+  btn.disabled=false;
 }
 function skipQ(){ if(phase!=="ready") return; if(S.idx>=order().length-1) viewResult(); else { S.idx++; viewInterview(); } }
 function releaseMic(){
