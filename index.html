@@ -76,6 +76,9 @@ table{border-collapse:collapse;width:100%;font-size:.86rem;font-variant-numeric:
 th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
 .err{color:var(--crit);font-weight:600}
+ul{margin:0;padding-left:1.15em;font-size:.9rem}
+#chkout{display:flex;flex-direction:column;gap:10px}
+[hidden]{display:none !important}
 </style>
 </head>
 <body>
@@ -128,6 +131,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 let tick=null, interviewEnd=0, wake=null;
 /* 녹음 장치 */
 let stream=null, actx=null, analyser=null, srcNode=null, rec=null, chunks=[], frames=[], sampler=null, t0=0, phase="ready";
+let clips=0;
 let recog=null, srOK=false, srBase="", srSess="", srInterim="", srEndHook=null, liveEl=null, meterEl=null, srNote="";
 
 const $ = (t,p,...kids)=>{const e=document.createElement(t); if(p) for(const k in p){ if(k==="class") e.className=p[k]; else if(k==="text") e.textContent=p[k]; else if(k.startsWith("on")) e.addEventListener(k.slice(2),p[k]); else e.setAttribute(k,p[k]); } for(const c of kids.flat()){ if(c!=null) e.append(c);} return e;};
@@ -172,7 +176,14 @@ function viewSetup(){
   srSel.value=(SR&&S.srWanted)?"on":"off"; if(!SR) srSel.disabled=true;
   srSel.addEventListener("change",()=>{S.srWanted=srSel.value==="on";});
   const hist=loadHist();
-  const cards=[ $("section",{class:"card"},
+  const chk=$("section",{class:"card"},
+      $("h2",{text:"마이크 점검"}),
+      $("p",{class:"sub",text:"연습 전에 소리가 잘 들어오는지 5초 동안 확인합니다. 버튼을 누르고 \"안녕하십니까, 수험번호 1번입니다\"라고 말해 보세요."}),
+      $("div",{class:"meter",hidden:"","aria-hidden":"true"}, $("i",{id:"chkmeter"})),
+      $("p",{class:"live",id:"chklive",hidden:"","aria-live":"polite"}),
+      $("div",{class:"row"}, $("button",{class:"ghost",id:"chkbtn",onclick:micCheck,text:"마이크 점검 시작"})),
+      $("div",{id:"chkout"}));
+  const cards=[ chk, $("section",{class:"card"},
       $("h2",{text:"오늘의 문항 세트"}),
       $("p",{class:"sub",text:"구상형 3문항과 즉답형 1문항입니다. 즉답형은 면접 중 차례가 되면 공개됩니다."}),
       ...S.prep.map((q,i)=>qBlock(q,"구상형 "+(i+1))),
@@ -264,38 +275,30 @@ function pitchOf(buf, sr){
 }
 function sampleFrame(){
   if(!analyser) return; const buf=new Float32Array(analyser.fftSize); analyser.getFloatTimeDomainData(buf);
-  let s=0; for(let i=0;i<buf.length;i++) s+=buf[i]*buf[i];
+  let s=0, pk=0; for(let i=0;i<buf.length;i++){ s+=buf[i]*buf[i]; const ab=Math.abs(buf[i]); if(ab>pk) pk=ab; }
+  if(pk>=0.98) clips++;
   const rms=Math.sqrt(s/buf.length), db=20*Math.log10(rms+1e-7);
   frames.push([(performance.now()-t0)/1000, db, rms>0.004?pitchOf(buf, actx.sampleRate):0]);
   if(meterEl) meterEl.style.width=Math.max(0,Math.min(100,(db+60)/50*100))+"%";
 }
-async function onRecBtn(){
-  const btn=document.getElementById("recbtn");
-  if(phase==="ready"){
-    btn.disabled=true;
-    try{
-      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("nomedia");
-      if(!stream) stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:false}});
-      if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)();
-      await actx.resume();
-      srcNode=actx.createMediaStreamSource(stream); analyser=actx.createAnalyser(); analyser.fftSize=2048; srcNode.connect(analyser);
-      chunks=[]; rec=null;
-      if(window.MediaRecorder){ rec=new MediaRecorder(stream); rec.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); }; rec.start(); }
-      frames=[]; t0=performance.now(); sampler=setInterval(sampleFrame,50);
-      phase="rec"; startSR(); paintLive();
-      try{ if(navigator.wakeLock) wake=await navigator.wakeLock.request("screen"); }catch(e){}
-      btn.disabled=false; btn.classList.add("rec"); btn.textContent="이상입니다. 답변 종료";
-      const sk=document.getElementById("skipbtn"); if(sk) sk.hidden=true;
-    }catch(e){
-      phase="ready";
-      viewInterview(e&&e.name==="NotAllowedError" ? "마이크 사용이 거부되었습니다. 주소창의 자물쇠 표시에서 마이크를 허용한 뒤 다시 눌러 주세요."
-        : "마이크를 사용할 수 없습니다. https 주소로 접속했는지, 다른 앱이 마이크를 쓰고 있지 않은지 확인해 주세요.");
-    }
-  } else if(phase==="rec"){ btn.disabled=true; finishQ(false); }
+function micErr(e){
+  return e&&e.name==="NotAllowedError" ? "마이크 사용이 거부되었습니다. 주소창의 자물쇠 표시에서 마이크를 허용한 뒤 다시 눌러 주세요."
+    : "마이크를 사용할 수 없습니다. https 주소로 접속했는지, 다른 앱이 마이크를 쓰고 있지 않은지 확인해 주세요.";
 }
-async function finishQ(timeUp){
+async function beginCapture(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("nomedia");
+  if(!stream) stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:false}});
+  if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)();
+  await actx.resume();
+  srcNode=actx.createMediaStreamSource(stream); analyser=actx.createAnalyser(); analyser.fftSize=2048; srcNode.connect(analyser);
+  chunks=[]; rec=null;
+  if(window.MediaRecorder){ rec=new MediaRecorder(stream); rec.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); }; rec.start(); }
+  frames=[]; clips=0; t0=performance.now(); sampler=setInterval(sampleFrame,50);
+  phase="rec"; startSR(); paintLive();
+}
+async function endCapture(){
   phase="stopping"; if(sampler){ clearInterval(sampler); sampler=null; }
-  const q=order()[S.idx], dur=frames.length?frames[frames.length-1][0]:0;
+  const dur=frames.length?frames[frames.length-1][0]:0;
   let url="";
   if(rec && rec.state!=="inactive"){
     const blob=await new Promise(r=>{ rec.onstop=()=>r(new Blob(chunks,{type:rec.mimeType||"audio/webm"})); try{rec.stop();}catch(e){r(null);} });
@@ -304,9 +307,55 @@ async function finishQ(timeUp){
   if(recog && srOK){ await new Promise(r=>{ const to=setTimeout(()=>{srEndHook=null;r();},1500); srEndHook=()=>{clearTimeout(to);r();}; try{recog.stop();}catch(e){clearTimeout(to);srEndHook=null;r();} }); }
   const text=(srBase+" "+srSess).trim(); srOK=false;
   try{ if(srcNode) srcNode.disconnect(); }catch(e){} srcNode=null; analyser=null;
-  S.res[q.id]={frames:frames.slice(), dur, url, text, hadSR: !!(SR&&S.srWanted)};
-  frames=[]; phase="ready";
+  const out={frames:frames.slice(), dur, url, text, clips};
+  frames=[]; phase="ready"; return out;
+}
+async function onRecBtn(){
+  const btn=document.getElementById("recbtn");
+  if(phase==="ready"){
+    btn.disabled=true;
+    try{
+      await beginCapture();
+      try{ if(navigator.wakeLock) wake=await navigator.wakeLock.request("screen"); }catch(e){}
+      btn.disabled=false; btn.classList.add("rec"); btn.textContent="이상입니다. 답변 종료";
+      const sk=document.getElementById("skipbtn"); if(sk) sk.hidden=true;
+    }catch(e){ phase="ready"; viewInterview(micErr(e)); }
+  } else if(phase==="rec"){ btn.disabled=true; finishQ(false); }
+}
+async function finishQ(timeUp){
+  const q=order()[S.idx]; S.res[q.id]=await endCapture();
   if(timeUp || S.idx>=order().length-1) viewResult(); else { S.idx++; viewInterview(); }
+}
+/* ---------- 마이크 점검 ---------- */
+async function micCheck(){
+  const btn=document.getElementById("chkbtn"), out=document.getElementById("chkout"); if(phase!=="ready") return;
+  btn.disabled=true; out.replaceChildren();
+  meterEl=document.getElementById("chkmeter"); liveEl=document.getElementById("chklive"); liveEl.hidden=false; meterEl.parentNode.hidden=false;
+  try{ await beginCapture(); }catch(e){ phase="ready"; liveEl.hidden=true; meterEl.parentNode.hidden=true; out.replaceChildren($("p",{class:"err",text:micErr(e)})); btn.disabled=false; return; }
+  let left=5; btn.textContent="말해 주세요 "+left;
+  const iv=setInterval(()=>{ left--; if(left>0) btn.textContent="말해 주세요 "+left; },1000);
+  await new Promise(r=>setTimeout(r,5000)); clearInterval(iv);
+  const r=await endCapture(); releaseMic();
+  const db=r.frames.map(f=>f[1]), floor=pct(db,.1), top=pct(db,.95), span=top-floor, chips=[], tips=[];
+  const add=(lv,t)=>chips.push($("span",{class:"chip "+lv,text:t}));
+  if(db.length<20 || span<6){ add("bad","소리가 거의 들어오지 않음"); tips.push("마이크 권한이 허용되어 있는지, 통화나 다른 앱이 마이크를 쓰고 있지 않은지 확인해 주세요."); }
+  else {
+    if(r.clips>3){ add("no","소리가 너무 커서 찌그러짐"); tips.push("휴대전화를 입에서 조금 더 떨어뜨려 두세요."); }
+    else if(top<-42){ add("no","목소리가 작게 들어옴"); tips.push("휴대전화를 입 쪽으로 한 뼘 거리까지 가까이 두세요."); }
+    else add("ok","음량 적정");
+    if(span<15){ add("no","목소리와 배경 소리의 차이가 작음"); tips.push("주변이 시끄럽거나 목소리가 작습니다. 멈춤 측정이 부정확할 수 있으니 조용한 곳에서 연습하세요."); }
+    else add("ok","배경 소음 양호");
+  }
+  if(!SR) add("no","받아 적기 미지원 브라우저");
+  else if(!S.srWanted) add("no","받아 적기 꺼짐");
+  else if(r.text) add("ok","받아 적기 작동");
+  else { add("no","받아 적기 결과 없음"); tips.push("이 기기에서는 녹음과 받아 적기를 함께 쓰기 어려울 수 있습니다. 다시 점검해도 같으면 '음성 받아 적기'를 끄고, 결과 화면에서 답변을 직접 입력하세요."); }
+  out.replaceChildren($("div",{class:"chips"},chips),
+    r.text?$("p",{class:"sub",text:"받아 적은 내용: "+r.text}):null,
+    r.url?$("div",null,$("label",{text:"방금 녹음 다시 듣기"}),$("audio",{controls:"",src:r.url,preload:"metadata"})):$("p",{class:"sub",text:"이 브라우저에서는 다시 듣기를 쓸 수 없습니다. 말 패턴 분석은 가능합니다."}),
+    tips.length?$("ul",null,tips.map(t=>$("li",{text:t}))):null);
+  liveEl.hidden=true; meterEl.parentNode.hidden=true;
+  btn.disabled=false; btn.textContent="다시 점검";
 }
 function skipQ(){ if(phase!=="ready") return; if(S.idx>=order().length-1) viewResult(); else { S.idx++; viewInterview(); } }
 function releaseMic(){
