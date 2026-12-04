@@ -80,6 +80,11 @@ ul{margin:0;padding-left:1.15em;font-size:.9rem}
 #chkout{display:flex;flex-direction:column;gap:10px}
 .diag{display:flex;flex-direction:column;gap:8px}
 .drow{background:var(--bg);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;font-size:.92rem}
+.pop{position:fixed;inset:0;z-index:50;background:rgba(10,15,22,.72);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:16px}
+.popbox{background:var(--surface);border-radius:12px;max-width:440px;width:100%;padding:12px;display:flex;flex-direction:column;gap:12px;margin:auto 0}
+.popbox img{width:100%;height:auto;border-radius:8px;display:block}
+.popbtns{position:sticky;bottom:0;background:var(--surface);padding:4px 0}
+.popbtns button{flex:1 1 120px}
 .dhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
 [hidden]{display:none !important}
 </style>
@@ -185,7 +190,7 @@ function viewSetup(){
       $("p",{class:"sub",text:"연습 전에 소리가 잘 들어오는지 5초 동안 확인합니다. 버튼을 누르고 \"안녕하십니까, 수험번호 1번입니다\"라고 말해 보세요."}),
       $("div",{class:"meter",hidden:"","aria-hidden":"true"}, $("i",{id:"chkmeter"})),
       $("p",{class:"live",id:"chklive",hidden:"","aria-live":"polite"}),
-      $("div",{class:"row"}, $("button",{class:"ghost",id:"chkbtn",onclick:micCheck,text:"마이크 점검 시작"}), $("button",{class:"ghost",id:"diagbtn",onclick:micDiag,text:"안 될 때: 문제 진단"})),
+      $("div",{class:"row"}, $("button",{class:"ghost",id:"chkbtn",onclick:micCheck,text:"마이크 점검 시작"}), $("button",{class:"ghost",id:"diagbtn",onclick:micDiag,text:"안 될 때: 문제 진단"}), $("button",{class:"ghost",id:"helpbtn",onclick:showHelp,text:"그림 안내 보기"})),
       $("div",{id:"chkout"}));
   const cards=[ chk, $("section",{class:"card"},
       $("h2",{text:"오늘의 문항 세트"}),
@@ -323,7 +328,7 @@ async function onRecBtn(){
       try{ if(navigator.wakeLock) wake=await navigator.wakeLock.request("screen"); }catch(e){}
       btn.disabled=false; btn.classList.add("rec"); btn.textContent="이상입니다. 답변 종료";
       const sk=document.getElementById("skipbtn"); if(sk) sk.hidden=true;
-    }catch(e){ phase="ready"; viewInterview(micErr(e)); }
+    }catch(e){ phase="ready"; viewInterview(micErr(e)); showHelp(); }
   } else if(phase==="rec"){ btn.disabled=true; finishQ(false); }
 }
 async function finishQ(timeUp){
@@ -335,7 +340,7 @@ async function micCheck(){
   const btn=document.getElementById("chkbtn"), out=document.getElementById("chkout"); if(phase!=="ready") return;
   btn.disabled=true; out.replaceChildren();
   meterEl=document.getElementById("chkmeter"); liveEl=document.getElementById("chklive"); liveEl.hidden=false; meterEl.parentNode.hidden=false;
-  try{ await beginCapture(); }catch(e){ phase="ready"; liveEl.hidden=true; meterEl.parentNode.hidden=true; setKids(out, $("p",{class:"err",text:micErr(e)}), $("p",{class:"sub",text:"원인을 찾으려면 '안 될 때: 문제 진단'을 눌러 주세요."})); btn.disabled=false; return; }
+  try{ await beginCapture(); }catch(e){ phase="ready"; liveEl.hidden=true; meterEl.parentNode.hidden=true; setKids(out, $("p",{class:"err",text:micErr(e)}), $("p",{class:"sub",text:"원인을 찾으려면 '안 될 때: 문제 진단'을 눌러 주세요."})); btn.disabled=false; showHelp(); return; }
   let left=5; btn.textContent="말해 주세요 "+left;
   const iv=setInterval(()=>{ left--; if(left>0) btn.textContent="말해 주세요 "+left; },1000);
   await new Promise(r=>setTimeout(r,5000)); clearInterval(iv);
@@ -360,6 +365,22 @@ async function micCheck(){
     tips.length?$("ul",null,tips.map(t=>$("li",{text:t}))):null);
   liveEl.hidden=true; meterEl.parentNode.hidden=true;
   btn.disabled=false; btn.textContent="다시 점검";
+  if(db.length<20 || span<6) showHelp();
+}
+/* ---------- 안내 그림 팝업 ---------- */
+function showHelp(){
+  if(document.getElementById("helppop")) return;
+  const close=()=>{ const e=document.getElementById("helppop"); if(e) e.remove(); document.removeEventListener("keydown",onKey); };
+  const onKey=e=>{ if(e.key==="Escape") close(); };
+  const pop=$("div",{id:"helppop",class:"pop",role:"dialog","aria-modal":"true","aria-label":"마이크가 안 될 때 안내"},
+    $("div",{class:"popbox"},
+      $("img",{src:"mic-help.webp",width:"900",height:"1271",alt:"마이크가 안 되나요? 문제 진단 버튼을 누르면 보안 연결, 브라우저, 기능 지원, 마이크 권한, 장치 감지, 연결 오류, 소리 입력의 7가지를 차례대로 점검합니다. 진단 결과에 나온 안내를 따라 해결하세요."}),
+      $("div",{class:"row popbtns"},
+        $("button",{id:"helpgo",onclick:()=>{ close(); if(!document.getElementById("diagbtn")) viewSetup(); const d=document.getElementById("diagbtn"); if(d){ d.scrollIntoView({block:"center"}); micDiag(); } },text:"문제 진단 시작"}),
+        $("button",{class:"ghost",id:"helpclose",onclick:close,text:"닫기"}))));
+  pop.addEventListener("click",e=>{ if(e.target===pop) close(); });
+  document.addEventListener("keydown",onKey);
+  document.body.append(pop); document.getElementById("helpgo").focus();
 }
 /* ---------- 문제 진단 ---------- */
 async function micDiag(){
