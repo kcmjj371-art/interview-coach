@@ -7,4 +7,6 @@
 - 내용 평가는 '분석용 지시문 복사' 버튼으로 복사한 글을 AI 대화창에 붙여 넣어 받습니다.
 - 문항은 자체 제작 예시이며 기출이 아닙니다. 말 패턴 판정은 참고 기준입니다.
 
-파일 구성: `index.html`(앱 전체), `manifest.webmanifest`와 아이콘(홈 화면 설치용).
+- 답변 글자 변환은 기기 안에서 실행됩니다. 기본 모델은 Moonshine 한국어판(`onnx-community/moonshine-tiny-ko-ONNX`), 비교용으로 Whisper base를 고를 수 있습니다. 모델 파일은 처음 한 번 내려받아 브라우저에 저장됩니다. Moonshine은 제작사 자체 라이선스이므로 상업 이용 전에 조건을 확인해야 합니다.
+
+파일 구성: `index.html`(앱 전체), `stt-worker.js`와 `stt-seg.js`(기기 안 글자 변환), `mic-help.webp`(마이크 안내 그림), `manifest.webmanifest`와 아이콘(홈 화면 설치용).

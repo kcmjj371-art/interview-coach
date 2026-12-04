@@ -134,7 +134,7 @@ const MARKERS = /(첫째|둘째|셋째|넷째|첫 번째|두 번째|세 번째|�
 const HEDGES = /(것 같습니다|것 같아요|것 같은데|라고 생각합니다)/g;
 
 /* ---------- 상태 ---------- */
-const S = {bank:"mix", prepMin:15, srWanted:true, prep:[], inst:null, idx:0, res:{}, memo:""};
+const S = {bank:"mix", prepMin:15, mode:"moon", prep:[], inst:null, idx:0, res:{}, memo:""};
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 let tick=null, interviewEnd=0, wake=null;
 /* 녹음 장치 */
@@ -180,10 +180,12 @@ function viewSetup(){
     $("option",{value:"15",text:"15분 (실전과 동일)"}), $("option",{value:"5",text:"5분 (단축 연습)"}), $("option",{value:"1",text:"1분 (기능 확인용)"}));
   prepSel.value=String(S.prepMin); prepSel.addEventListener("change",()=>{S.prepMin=Number(prepSel.value);});
   const srSel=$("select",{id:"sr"},
-    $("option",{value:"on",text:SR?"켜기: 말한 내용을 글자로 받아 적기":"이 브라우저는 지원하지 않음"}),
+    $("option",{value:"moon",text:"기기 안 변환: Moonshine 한국어 (권장)"}),
+    $("option",{value:"whisper",text:"기기 안 변환: Whisper base (비교용)"}),
+    $("option",{value:"live",text:SR?"실시간 받아 적기 (브라우저 내장)":"실시간 받아 적기 (이 브라우저는 미지원)"}),
     $("option",{value:"off",text:"끄기: 녹음과 말 패턴 분석만"}));
-  srSel.value=(SR&&S.srWanted)?"on":"off"; if(!SR) srSel.disabled=true;
-  srSel.addEventListener("change",()=>{S.srWanted=srSel.value==="on";});
+  if(!SR) srSel.querySelector('option[value="live"]').disabled=true;
+  srSel.value=S.mode; srSel.addEventListener("change",()=>{S.mode=srSel.value;});
   const hist=loadHist();
   const chk=$("section",{class:"card"},
       $("h2",{text:"마이크 점검"}),
@@ -200,7 +202,7 @@ function viewSetup(){
       $("div",{class:"row"},
         $("div",{class:"grow"}, $("label",{for:"bank",text:"문항 영역"}), bankSel),
         $("div",{class:"grow"}, $("label",{for:"prep",text:"구상 시간"}), prepSel)),
-      $("div",null, $("label",{for:"sr",text:"음성 받아 적기"}), srSel),
+      $("div",null, $("label",{for:"sr",text:"답변 글자 변환"}), srSel, $("p",{class:"sub",text:"기기 안 변환은 답변이 끝난 뒤 휴대전화 안에서 글자로 바꿉니다. 처음 한 번 모델 파일을 내려받으므로 와이파이에서 마이크 점검을 먼저 해 두세요."})),
       $("div",{class:"row"},
         $("button",{onclick:()=>{S.res={};S.memo="";viewPrep();},text:"구상 시작"}),
         $("button",{class:"ghost",onclick:()=>{pick();viewSetup();},text:"문항 다시 뽑기"})),
@@ -236,7 +238,7 @@ function viewInterview(msg){
   steps(2);
   const list=order(), q=list[S.idx], isInst=S.idx===list.length-1;
   const t=$("div",{class:"timer"}, $("span",{text:"남은 면접 시간 (전체 15분)"}), $("b",{text:"--:--"}));
-  meterEl=$("i"); liveEl=$("p",{class:"live","aria-live":"polite",text:"녹음을 시작하면 여기에 받아 적은 내용이 나타납니다."});
+  meterEl=$("i"); liveEl=$("p",{class:"live","aria-live":"polite",text:"녹음을 시작하면 진행 상태가 여기에 표시됩니다."});
   const btn=$("button",{id:"recbtn",onclick:onRecBtn,text:"답변 시작 (녹음)"});
   app.replaceChildren($("section",{class:"card"}, t,
     $("p",{class:"sub",text:"문항 "+(S.idx+1)+" / "+list.length}),
@@ -260,8 +262,8 @@ function srCompose(results){
   return [parts.join(" "), interim];
 }
 function startSR(){
-  srOK=false; srBase=""; srSess=""; srInterim=""; srNote="받아 적기는 꺼져 있습니다.";
-  if(!SR || !S.srWanted) return;
+  srOK=false; srBase=""; srSess=""; srInterim=""; srNote=isDev()?"답변이 끝나면 글자로 변환합니다.":"글자 변환은 꺼져 있습니다.";
+  if(!SR || S.mode!=="live") return;
   try{
     recog=new SR(); recog.lang="ko-KR"; recog.continuous=true; recog.interimResults=true;
     recog.onresult=e=>{ const r=srCompose(e.results); srSess=r[0]; srInterim=r[1]; paintLive(); };
@@ -308,15 +310,15 @@ async function beginCapture(){
 async function endCapture(){
   phase="stopping"; if(sampler){ clearInterval(sampler); sampler=null; }
   const dur=frames.length?frames[frames.length-1][0]:0;
-  let url="";
+  let url="", blob=null;
   if(rec && rec.state!=="inactive"){
-    const blob=await new Promise(r=>{ rec.onstop=()=>r(new Blob(chunks,{type:rec.mimeType||"audio/webm"})); try{rec.stop();}catch(e){r(null);} });
-    if(blob && blob.size) url=URL.createObjectURL(blob);
+    blob=await new Promise(r=>{ rec.onstop=()=>r(new Blob(chunks,{type:rec.mimeType||"audio/webm"})); try{rec.stop();}catch(e){r(null);} });
+    if(blob && blob.size) url=URL.createObjectURL(blob); else blob=null;
   }
   if(recog && srOK){ await new Promise(r=>{ const to=setTimeout(()=>{srEndHook=null;r();},1500); srEndHook=()=>{clearTimeout(to);r();}; try{recog.stop();}catch(e){clearTimeout(to);srEndHook=null;r();} }); }
   const text=(srBase+" "+srSess).trim(); srOK=false;
   try{ if(srcNode) srcNode.disconnect(); }catch(e){} srcNode=null; analyser=null;
-  const out={frames:frames.slice(), dur, url, text, clips};
+  const out={frames:frames.slice(), dur, url, text, clips, blob};
   frames=[]; phase="ready"; return out;
 }
 async function onRecBtn(){
@@ -335,6 +337,38 @@ async function finishQ(timeUp){
   const q=order()[S.idx]; S.res[q.id]=await endCapture();
   if(timeUp || S.idx>=order().length-1) viewResult(); else { S.idx++; viewInterview(); }
 }
+/* ---------- 기기 안 글자 변환 ---------- */
+const isDev = () => S.mode==="moon" || S.mode==="whisper";
+let sttWorker=null, sttSeq=0; const sttWait={};
+function sttEnsure(){
+  if(sttWorker) return;
+  sttWorker=new Worker("stt-worker.js",{type:"module"});
+  sttWorker.onmessage=e=>{ const d=e.data||{}, w=sttWait[d.id]; if(!w) return;
+    if(d.type==="done"){ delete sttWait[d.id]; w.res(d); }
+    else if(d.type==="error"){ delete sttWait[d.id]; w.rej(new Error(d.message)); }
+    else if(w.onProg){ w.onProg(d.type==="dl" ? "음성 인식 모델을 내려받는 중입니다. "+d.pct+"% (약 "+d.mb+"MB, 처음 한 번만)"
+      : d.type==="seg" ? "글자로 변환하는 중입니다. "+(d.done+1)+" / "+d.total+" 구간" : d.text); } };
+  sttWorker.onerror=()=>{ for(const k in sttWait){ sttWait[k].rej(new Error("음성 인식 프로그램을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.")); delete sttWait[k]; }
+    try{ sttWorker.terminate(); }catch(e){} sttWorker=null; };
+}
+async function decodePCM(blob){
+  const ab=await blob.arrayBuffer(), C=window.AudioContext||window.webkitAudioContext; let ctx;
+  try{ ctx=new C({sampleRate:16000}); }catch(e){ ctx=new C(); }
+  try{
+    const buf=await ctx.decodeAudioData(ab); const ch=buf.getChannelData(0);
+    if(buf.sampleRate===16000) return new Float32Array(ch);
+    const ratio=buf.sampleRate/16000, n=Math.floor(ch.length/ratio), out=new Float32Array(n);
+    for(let i=0;i<n;i++){ const a=Math.floor(i*ratio), b=Math.min(ch.length,Math.floor((i+1)*ratio)); let s=0; for(let k=a;k<b;k++) s+=ch[k]; out[i]=s/Math.max(1,b-a); }
+    return out;
+  } finally { try{ ctx.close(); }catch(e){} }
+}
+async function sttRun(blob, onProg){
+  if(!window.Worker) throw new Error("이 브라우저는 기기 안 변환을 지원하지 않습니다.");
+  let pcm; try{ pcm=await decodePCM(blob); }catch(e){ throw new Error("녹음 파일을 읽지 못했습니다. ("+(e&&e.name||"오류")+")"); }
+  sttEnsure(); const id=++sttSeq, model=S.mode;
+  return new Promise((res,rej)=>{ sttWait[id]={res,rej,onProg}; sttWorker.postMessage({type:"run",id,model,pcm},[pcm.buffer]); });
+}
+const sttDoneMsg = (d,dur) => "변환 완료: 녹음 "+Math.round(dur)+"초를 "+(d.ms/1000).toFixed(1)+"초에 변환"+(d.loadMs>3000?" (모델 준비 "+Math.round(d.loadMs/1000)+"초)":"");
 /* ---------- 마이크 점검 ---------- */
 async function micCheck(){
   const btn=document.getElementById("chkbtn"), out=document.getElementById("chkout"); if(phase!=="ready") return;
@@ -355,17 +389,31 @@ async function micCheck(){
     if(span<15){ add("no","목소리와 배경 소리의 차이가 작음"); tips.push("주변이 시끄럽거나 목소리가 작습니다. 멈춤 측정이 부정확할 수 있으니 조용한 곳에서 연습하세요."); }
     else add("ok","배경 소음 양호");
   }
-  if(!SR) add("no","받아 적기 미지원 브라우저");
-  else if(!S.srWanted) add("no","받아 적기 꺼짐");
-  else if(r.text) add("ok","받아 적기 작동");
-  else { add("no","받아 적기 결과 없음"); tips.push("이 기기에서는 녹음과 받아 적기를 함께 쓰기 어려울 수 있습니다. 다시 점검해도 같으면 '음성 받아 적기'를 끄고, 결과 화면에서 답변을 직접 입력하세요."); }
-  setKids(out, $("div",{class:"chips"},chips),
-    r.text?$("p",{class:"sub",text:"받아 적은 내용: "+r.text}):null,
+  liveEl.hidden=true; meterEl.parentNode.hidden=true;
+  let heard=r.text, sttInfo="";
+  const draw=(status)=>setKids(out, $("div",{class:"chips"},chips.slice()),
+    status?$("p",{class:"sub",id:"chkstt",text:status}):null,
+    heard?$("p",{class:"sub",text:"받아 적은 내용: "+heard}):null,
+    sttInfo?$("p",{class:"sub",text:sttInfo}):null,
     r.url?$("div",null,$("label",{text:"방금 녹음 다시 듣기"}),$("audio",{controls:"",src:r.url,preload:"metadata"})):$("p",{class:"sub",text:"이 브라우저에서는 다시 듣기를 쓸 수 없습니다. 말 패턴 분석은 가능합니다."}),
     tips.length?$("ul",null,tips.map(t=>$("li",{text:t}))):null);
-  liveEl.hidden=true; meterEl.parentNode.hidden=true;
+  const silent=db.length<20 || span<6;
+  if(S.mode==="off") add("no","글자 변환 꺼짐");
+  else if(S.mode==="live"){
+    if(r.text) add("ok","실시간 받아 적기 작동");
+    else { add("no","실시간 받아 적기 결과 없음"); tips.push("이 기기에서는 녹음과 실시간 받아 적기를 함께 쓰기 어렵습니다. '답변 글자 변환'을 '기기 안 변환'으로 바꿔 주세요."); }
+  } else if(!r.blob){ add("no","글자 변환 불가"); tips.push("이 브라우저는 녹음 저장을 지원하지 않아 글자 변환을 할 수 없습니다. 크롬으로 열어 주세요."); }
+  else if(!silent){
+    draw("글자 변환을 시험하는 중입니다. 처음에는 모델을 내려받느라 시간이 걸립니다.");
+    try{
+      const d=await sttRun(r.blob, m=>{ const e=document.getElementById("chkstt"); if(e) e.textContent=m; });
+      heard=d.text; sttInfo=sttDoneMsg(d,r.dur);
+      if(d.text) add("ok","글자 변환 작동"); else { add("no","글자 변환 결과 없음"); tips.push("말소리를 찾지 못했습니다. 조금 더 크게, 5초 동안 계속 말해 보세요."); }
+    }catch(e){ add("bad","글자 변환 실패"); tips.push(String(e&&e.message||e)); }
+  }
+  draw("");
   btn.disabled=false; btn.textContent="다시 점검";
-  if(db.length<20 || span<6) showHelp();
+  if(silent) showHelp();
 }
 /* ---------- 안내 그림 팝업 ---------- */
 function showHelp(){
@@ -395,7 +443,9 @@ async function micDiag(){
   const hasGUM=!!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   add("마이크 사용 기능", hasGUM?"ok":"bad", hasGUM?"지원함":"이 브라우저는 마이크 사용을 지원하지 않음", hasGUM?"":"크롬(안드로이드) 또는 사파리(아이폰) 최신 버전으로 여세요.");
   add("다시 듣기 기능", window.MediaRecorder?"ok":"no", window.MediaRecorder?"지원함":"지원하지 않음", window.MediaRecorder?"":"다시 듣기만 안 되고 말 패턴 분석은 가능합니다.");
-  add("받아 적기 기능", SR?"ok":"no", SR?"지원함":"지원하지 않음", SR?"":"결과 화면에서 답변을 직접 입력하거나 키보드의 음성 입력을 쓰세요. 크롬에서는 지원됩니다.");
+  const devOK=!!(window.Worker && window.WebAssembly && window.MediaRecorder);
+  add("기기 안 글자 변환", devOK?"ok":"no", devOK?"지원함":"지원하지 않음", devOK?"":"크롬 최신 버전으로 열어 주세요. 안 되면 결과 화면에서 답변을 직접 입력할 수 있습니다.");
+  add("실시간 받아 적기", SR?"ok":"no", SR?"지원함":"지원하지 않음 (기기 안 변환을 쓰면 됨)");
   let perm="unknown";
   try{ if(navigator.permissions && navigator.permissions.query){ perm=(await navigator.permissions.query({name:"microphone"})).state; } }catch(e){}
   const permTxt={granted:"허용됨", denied:"차단됨", prompt:"아직 묻지 않음", unknown:"확인할 수 없음"}[perm]||perm;
@@ -527,7 +577,7 @@ function drawTimeline(cv, r, a){
 /* ---------- 4. 결과 ---------- */
 function viewResult(){
   steps(3); stopTick(); releaseMic();
-  const list=order(), out=[], draws=[]; let agg={chars:0,speak:0,long:0,fill:0,ranges:[]};
+  const list=order(), out=[], draws=[]; 
   const answered=list.filter(q=>S.res[q.id]);
   if(!answered.length){ app.replaceChildren($("section",{class:"card"}, $("h2",{text:"녹음된 답변이 없습니다"}), $("div",{class:"row"}, $("button",{onclick:()=>{pick();viewSetup();},text:"처음으로"})))); return; }
   list.forEach((q,i)=>{
@@ -554,13 +604,13 @@ function viewResult(){
         cv, $("div",{class:"legend"},
           $("span",null,$("i",{style:"background:var(--accent)"}),"음량"), $("span",null,$("i",{style:"background:var(--warn);opacity:.5"}),"멈춤"), $("span",null,$("i",{style:"background:var(--good)"}),"음높이")),
         $("div",{class:"grid"}, cells),
+        r.stt?$("div",{class:"row"}, $("p",{class:r.stt.state==="err"?"err":"sub",id:"stt-"+q.id,text:r.stt.msg}),
+          r.stt.state==="err"?$("button",{class:"ghost",onclick:()=>{ r.stt=null; runStt(); },text:"다시 변환"}):null):null,
         $("div",null,$("label",{for:"tx-"+q.id,text:"받아 적은 답변 (틀린 글자는 고쳐 주세요)"}),ta));
       return cv;
     };
-    const cv=paint(); draws.push(()=>drawTimeline(card.querySelector("canvas"),r,a));
-    const x=analyzeText(r.text,q);
-    if(a && !a.silent){ agg.speak+=a.speak; agg.long+=a.longCount; if(a.pitchRange) agg.ranges.push(a.pitchRange); if(x.chars>=30) agg.chars+=x.chars; }
-    agg.fill+=x.fill;
+    paint(); const redraw=()=>drawTimeline(card.querySelector("canvas"),r,a); draws.push(redraw);
+    r.repaint=()=>{ paint(); redraw(); };
   });
   const msg=$("span",{class:"sub"}), box=$("textarea",{id:"promptbox",readonly:""}); box.hidden=true;
   out.push($("section",{class:"card"}, $("h2",{text:"내용 분석은 AI에게"}),
@@ -570,10 +620,38 @@ function viewResult(){
       $("a",{class:"btn ghost",href:"https://claude.ai/new",target:"_blank",rel:"noopener",text:"Claude 열기"}), msg),
     box,
     $("div",{class:"row"}, $("button",{class:"ghost",onclick:()=>{pick();viewSetup();},text:"새 문항으로 다시 연습"})),
-    $("p",{class:"note",text:"말 패턴 판정은 참고 기준입니다. 주변 소음, 마이크 거리, 받아 적기 오류에 따라 달라질 수 있으며 실제 채점과는 무관합니다."})));
+    $("p",{class:"note",text:"말 패턴 판정은 참고 기준입니다. 주변 소음, 마이크 거리, 글자 변환 오류에 따라 달라질 수 있으며 실제 채점과는 무관합니다."})));
   app.replaceChildren(...out); window.scrollTo(0,0);
   requestAnimationFrame(()=>draws.forEach(f=>f()));
-  const h=loadHist(); const d=new Date();
+  const runId=S.runId=(S.runId||0)+1;
+  runStt().then(()=>{ if(S.runId===runId) saveSessionHist(); });
+}
+let sttBusy=false;
+async function runStt(){
+  if(sttBusy || !isDev()) return; sttBusy=true; const runId=S.runId;
+  try{
+    for(const q of order()){
+      const r=S.res[q.id]; if(!r || r.text || !r.blob || r.stt) continue;
+      if(S.runId!==runId) break;
+      if(r.a && r.a.silent){ r.stt={state:"done",msg:"말소리가 감지되지 않아 변환하지 않았습니다."}; if(r.repaint) r.repaint(); continue; }
+      r.stt={state:"run",msg:"글자로 변환할 준비를 하고 있습니다."}; if(r.repaint) r.repaint();
+      try{
+        const d=await sttRun(r.blob, m=>{ r.stt.msg=m; const e=document.getElementById("stt-"+q.id); if(e) e.textContent=m; });
+        if(!r.text) r.text=d.text;
+        r.stt={state:"done",msg:d.text?sttDoneMsg(d,r.dur):"변환 결과가 비어 있습니다. 다시 들으며 직접 입력해 주세요."};
+      }catch(e){ r.stt={state:"err",msg:"글자 변환 실패: "+String(e&&e.message||e)}; }
+      if(S.runId===runId && r.repaint) r.repaint();
+      if(r.stt.state==="err") break;
+    }
+  } finally { sttBusy=false; }
+}
+function saveSessionHist(){
+  const agg={chars:0,speak:0,long:0,fill:0,ranges:[]}; let any=false;
+  order().forEach(q=>{ const r=S.res[q.id]; if(!r) return; any=true; const a=r.a, x=analyzeText(r.text,q);
+    if(a && !a.silent){ agg.speak+=a.speak; agg.long+=a.longCount; if(a.pitchRange) agg.ranges.push(a.pitchRange); if(x.chars>=30) agg.chars+=x.chars; }
+    agg.fill+=x.fill; });
+  if(!any) return;
+  const h=loadHist(), d=new Date();
   h.push({d:(d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"),
     rate:(agg.chars&&agg.speak)?Math.round(agg.chars/(agg.speak/60)):0, long:agg.long, fill:agg.fill, range:agg.ranges.length?Math.round(mean(agg.ranges)*10)/10:0});
   saveHist(h);
@@ -600,8 +678,10 @@ function buildPrompt(){
 }
 function copyPrompt(msg, box){
   const p=buildPrompt();
+  const pending=order().some(q=>{ const r=S.res[q.id]; return r && !r.text; });
+  const okMsg=pending?"복사했습니다. 다만 글자가 비어 있는 답변이 있습니다. 변환이 끝났는지 확인하세요.":"복사했습니다. AI 대화창에 붙여 넣으세요.";
   const fail=()=>{ box.hidden=false; box.value=p; box.focus(); box.select(); msg.textContent="자동 복사가 막혀 있습니다. 아래 글을 전체 선택해 복사해 주세요."; };
-  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(p).then(()=>{ msg.textContent="복사했습니다. AI 대화창에 붙여 넣으세요."; }).catch(fail); } else fail();
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(p).then(()=>{ msg.textContent=okMsg; }).catch(fail); } else fail();
 }
 window.addEventListener("pagehide", releaseMic);
 pick(); viewSetup();
