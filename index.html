@@ -189,7 +189,7 @@ function viewSetup(){
   const hist=loadHist();
   const chk=$("section",{class:"card"},
       $("h2",{text:"마이크 점검"}),
-      $("p",{class:"sub",text:"연습 전에 소리가 잘 들어오는지 5초 동안 확인합니다. 버튼을 누르고 \"안녕하십니까, 수험번호 1번입니다\"라고 말해 보세요."}),
+      $("p",{class:"sub",text:"연습 전에 소리가 잘 들어오는지 3초 동안 확인합니다. 버튼을 누르고 \"안녕하십니까, 수험번호 1번입니다\"라고 말해 보세요."}),
       $("div",{class:"meter",hidden:"","aria-hidden":"true"}, $("i",{id:"chkmeter"})),
       $("p",{class:"live",id:"chklive",hidden:"","aria-live":"polite"}),
       $("div",{class:"row"}, $("button",{class:"ghost",id:"chkbtn",onclick:micCheck,text:"마이크 점검 시작"}), $("button",{class:"ghost",id:"diagbtn",onclick:micDiag,text:"안 될 때: 문제 진단"}), $("button",{class:"ghost",id:"helpbtn",onclick:showHelp,text:"그림 안내 보기"})),
@@ -375,9 +375,9 @@ async function micCheck(){
   btn.disabled=true; out.replaceChildren();
   meterEl=document.getElementById("chkmeter"); liveEl=document.getElementById("chklive"); liveEl.hidden=false; meterEl.parentNode.hidden=false;
   try{ await beginCapture(); }catch(e){ phase="ready"; liveEl.hidden=true; meterEl.parentNode.hidden=true; setKids(out, $("p",{class:"err",text:micErr(e)}), $("p",{class:"sub",text:"원인을 찾으려면 '안 될 때: 문제 진단'을 눌러 주세요."})); btn.disabled=false; showHelp(); return; }
-  let left=5; btn.textContent="말해 주세요 "+left;
+  let left=3; btn.textContent="말해 주세요 "+left;
   const iv=setInterval(()=>{ left--; if(left>0) btn.textContent="말해 주세요 "+left; },1000);
-  await new Promise(r=>setTimeout(r,5000)); clearInterval(iv);
+  await new Promise(r=>setTimeout(r,3000)); clearInterval(iv);
   const r=await endCapture(); releaseMic();
   const db=r.frames.map(f=>f[1]), floor=pct(db,.1), top=pct(db,.95), span=top-floor, chips=[], tips=[];
   const add=(lv,t)=>chips.push($("span",{class:"chip "+lv,text:t}));
@@ -408,7 +408,7 @@ async function micCheck(){
     try{
       const d=await sttRun(r.blob, m=>{ const e=document.getElementById("chkstt"); if(e) e.textContent=m; });
       heard=d.text; sttInfo=sttDoneMsg(d,r.dur);
-      if(d.text) add("ok","글자 변환 작동"); else { add("no","글자 변환 결과 없음"); tips.push("말소리를 찾지 못했습니다. 조금 더 크게, 5초 동안 계속 말해 보세요."); }
+      if(d.text) add("ok","글자 변환 작동"); else { add("no","글자 변환 결과 없음"); tips.push("말소리를 찾지 못했습니다. 조금 더 크게, 3초 동안 계속 말해 보세요."); }
     }catch(e){ add("bad","글자 변환 실패"); tips.push(String(e&&e.message||e)); }
   }
   draw("");
