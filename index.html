@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#27509e">
+<title>심층면접 말 패턴 연습</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* 배치: 한 열(최대 720px), 단계 띠 + 카드. 시험장 안내문처럼 차분한 청회색 바탕에 남색 강조. */
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --ink:#17212c; --muted:#5a6775; --line:#d4dbe3;
+  --accent:#27509e; --accent-ink:#ffffff; --accent-soft:#e6ecf7;
+  --good:#1c7a57; --warn:#a86a12; --crit:#b23a2e;
+  --display:"Noto Serif KR","Apple SD Gothic Neo","Malgun Gothic",serif;
+  --body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#10151b; --surface:#18202a; --ink:#e7ecf1; --muted:#9ba8b5; --line:#2b3643;
+    --accent:#86a9ee; --accent-ink:#0e1520; --accent-soft:#1f2c42;
+    --good:#58c39a; --warn:#e0a84f; --crit:#ef8377; color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.65;-webkit-text-size-adjust:100%}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 64px;display:flex;flex-direction:column;gap:16px}
+main{display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-size:1.45rem;line-height:1.3;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-size:1.12rem;line-height:1.35;margin:0;text-wrap:balance}
+h3{font-size:.95rem;font-weight:600;margin:0}
+p{margin:0}
+.sub{color:var(--muted);font-size:.9rem}
+.steps{display:flex;gap:6px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
+.steps span{padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
+.steps span.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1 1 200px}
+label{font-size:.85rem;font-weight:600;display:block;margin-bottom:4px}
+select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+textarea{min-height:120px;resize:vertical;line-height:1.6}
+button,a.btn{font:inherit;font-weight:600;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);padding:11px 16px;cursor:pointer;text-decoration:none;display:inline-block}
+button.ghost,a.btn.ghost{background:transparent;color:var(--accent)}
+button.rec{background:var(--crit);border-color:var(--crit);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.q{border-left:4px solid var(--accent);padding:4px 0 4px 12px;display:flex;flex-direction:column;gap:4px}
+.q .tag{font-size:.78rem;font-weight:600;color:var(--accent)}
+.timer{display:flex;justify-content:space-between;align-items:baseline;gap:12px;background:var(--accent-soft);border-radius:8px;padding:10px 14px}
+.timer b{font-size:1.5rem;font-variant-numeric:tabular-nums;font-weight:600}
+.timer.low b{color:var(--crit)}
+.meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--good)}
+.live{background:var(--bg);border-radius:8px;padding:10px 12px;min-height:3.2em;font-size:.93rem;color:var(--muted)}
+.note{font-size:.84rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:.8rem;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid currentColor}
+.chip.ok{color:var(--good)} .chip.no{color:var(--warn)} .chip.bad{color:var(--crit)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.cell{background:var(--bg);border-radius:8px;padding:8px 10px}
+.cell span{display:block;font-size:.78rem;color:var(--muted)}
+.cell b{font-variant-numeric:tabular-nums;font-weight:600}
+canvas{width:100%;height:120px;display:block;border-radius:8px;background:var(--bg)}
+audio{width:100%}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.78rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.86rem;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.err{color:var(--crit);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>심층면접 말 패턴 연습</h1>
+    <p class="sub">답변을 녹음하면 멈춤, 말 속도, 음량, 억양을 기기 안에서 분석합니다. 녹음은 어디에도 전송되지 않습니다. (시제품)</p>
+  </header>
+  <div class="steps" id="steps"></div>
+  <main id="app"></main>
+</div>
+
+<script>
+"use strict";
+/* ---------- 문항 은행 (자체 제작 예시, 기출 아님) ---------- */
+const BANK = {
+  general: [
+    {id:"g1", t:"수업 시간에 생성형 AI가 작성한 글을 그대로 과제로 제출하는 학생이 늘고 있다. 이 상황이 학생의 배움에 미치는 문제점 2가지와, 교사로서 수업·평가에서 실천할 대응 방안 2가지를 말하시오.", c:["문제점 2가지","수업·평가 대응 방안 2가지"]},
+    {id:"g2", t:"학급에 한국어 의사소통이 어려운 이주배경학생이 전입해 왔고, 일부 학생이 모둠 활동에서 이 학생을 배제하고 있다. 담임교사로서 해당 학생 지원 방안 2가지와 학급 전체 대상 지도 방안 2가지를 말하시오.", c:["해당 학생 지원 방안 2가지","학급 전체 지도 방안 2가지"]},
+    {id:"g3", t:"기초학력이 부족해 수업 참여를 포기한 학생이 있다. 원인을 진단하는 방법 1가지와, 수업 안 지원 방안과 수업 밖 지원 방안을 각각 1가지씩 말하시오.", c:["원인 진단 방법 1가지","수업 안 지원 방안 1가지","수업 밖 지원 방안 1가지"]},
+    {id:"g4", t:"학부모가 수행평가 점수에 대해 반복적으로 항의하며 늦은 밤에도 교사 개인 연락처로 연락한다. 교사로서 대응 원칙 2가지와 학교 차원에서 활용할 수 있는 절차나 지원 1가지를 말하시오.", c:["대응 원칙 2가지","학교 차원 절차·지원 1가지"]},
+    {id:"g5", t:"학생들 사이에 갈등이 생겨 한 학생이 학교폭력 신고를 고민하고 있다. 담임교사로서 초기 대응 시 유의할 점 2가지와 관계 회복을 위한 지도 방안 1가지를 말하시오.", c:["초기 대응 유의점 2가지","관계 회복 지도 방안 1가지"]},
+    {id:"g6", t:"본인이 생각하는 좋은 수업의 조건 2가지를 제시하고, 이를 실현하기 위해 동료 교사와 협력할 방안 2가지를 말하시오.", c:["좋은 수업의 조건 2가지","동료 교사 협력 방안 2가지"]}
+  ],
+  voc: [
+    {id:"v1", t:"현장실습을 나간 학생이 '시키는 일이 전공과 무관하고 야간 근무를 요구받는다'며 연락해 왔다. 교사로서 즉시 취할 조치 2가지와 재발 방지를 위한 사전 지도 방안 2가지를 말하시오.", c:["즉시 취할 조치 2가지","재발 방지 사전 지도 방안 2가지"]},
+    {id:"v2", t:"실습 수업 중 일부 학생이 보호구를 착용하지 않고 장비를 다루려 한다. 실습 안전 확보를 위한 수업 운영 방안 2가지와 안전 의식을 내면화하기 위한 지도 방안 1가지를 말하시오.", c:["실습 안전 수업 운영 방안 2가지","안전 의식 내면화 지도 방안 1가지"]},
+    {id:"v3", t:"직업계고에 진학했지만 전공에 흥미를 잃고 학업을 중단하려는 학생이 있다. 상담 시 확인할 사항 2가지와 학교가 제공할 수 있는 지원 방안 2가지를 말하시오.", c:["상담 시 확인 사항 2가지","학교 지원 방안 2가지"]},
+    {id:"v4", t:"산업 현장에서 AI·자동화 도입으로 요구 역량이 빠르게 변하고 있다. 전문교과 교사로서 수업을 개선할 방안 2가지와 본인의 전문성을 유지하기 위한 계획 1가지를 말하시오.", c:["수업 개선 방안 2가지","전문성 유지 계획 1가지"]},
+    {id:"v5", t:"취업 희망 학생과 진학 희망 학생이 한 학급에 섞여 있어 전공 수업의 목표 설정이 어렵다. 두 집단 모두의 성장을 지원하는 수업·평가 운영 방안 2가지와 진로 지도 방안 1가지를 말하시오.", c:["수업·평가 운영 방안 2가지","진로 지도 방안 1가지"]},
+    {id:"v6", t:"졸업생이 취업 3개월 만에 '일이 맞지 않는다'며 퇴사를 고민한다고 연락해 왔다. 교사로서 조언할 내용 2가지와 재학생 지도에 반영할 점 1가지를 말하시오.", c:["졸업생 조언 2가지","재학생 지도 반영점 1가지"]}
+  ],
+  instGeneral: [
+    {id:"i1", t:"동료 교사가 본인의 수업 방식이 학생 수준에 맞지 않는다고 지적했다. 어떻게 대응하겠는가?", c:["명확한 입장","이유 또는 실행 방법"]},
+    {id:"i2", t:"교직 생활에서 끝까지 지키고 싶은 원칙 한 가지와 그 이유를 말하시오.", c:["원칙 1가지","이유"]}
+  ],
+  instVoc: [
+    {id:"i3", t:"산업체 경력이 풍부한 산학겸임교사와 수업 방식에 대한 의견이 다르다. 어떻게 협력하겠는가?", c:["명확한 입장","구체적 협력 방법"]},
+    {id:"i4", t:"실습 기자재가 부족해 계획한 실습을 모든 학생이 하기 어렵다. 어떻게 수업을 운영하겠는가?", c:["명확한 입장","구체적 운영 방법"]}
+  ]
+};
+const CRITERIA = ["문항 조건 충족","답변 구조·논리","구체성·실행 가능성","교직관·학생 중심 관점","정책·현장 이해","전달력·시간 배분"];
+const FILLERS = /(^|[\s,.!?])(어+|음+|아+|저기|약간|뭐|막|그니까|뭐랄까)(?=[\s,.!?]|$)/g;
+const MARKERS = /(첫째|둘째|셋째|넷째|첫 번째|두 번째|세 번째|네 번째|먼저|다음으로|마지막으로)/g;
+const HEDGES = /(것 같습니다|것 같아요|것 같은데|라고 생각합니다)/g;
+
+/* ---------- 상태 ---------- */
+const S = {bank:"mix", prepMin:15, srWanted:true, prep:[], inst:null, idx:0, res:{}, memo:""};
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+let tick=null, interviewEnd=0, wake=null;
+/* 녹음 장치 */
+let stream=null, actx=null, analyser=null, srcNode=null, rec=null, chunks=[], frames=[], sampler=null, t0=0, phase="ready";
+let recog=null, srOK=false, srBase="", srSess="", srInterim="", srEndHook=null, liveEl=null, meterEl=null, srNote="";
+
+const $ = (t,p,...kids)=>{const e=document.createElement(t); if(p) for(const k in p){ if(k==="class") e.className=p[k]; else if(k==="text") e.textContent=p[k]; else if(k.startsWith("on")) e.addEventListener(k.slice(2),p[k]); else e.setAttribute(k,p[k]); } for(const c of kids.flat()){ if(c!=null) e.append(c);} return e;};
+const app = document.getElementById("app");
+const shuffle = a => {a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a;};
+const fmt = s => {s=Math.max(0,Math.round(s)); return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");};
+const order = () => [...S.prep, S.inst];
+const pct = (arr,p) => { if(!arr.length) return 0; const a=arr.slice().sort((x,y)=>x-y); return a[Math.min(a.length-1,Math.max(0,Math.floor(p*(a.length-1))))]; };
+const mean = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0;
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function pick(){
+  let prep, inst;
+  if(S.bank==="general"){ prep=shuffle(BANK.general).slice(0,3); inst=shuffle(BANK.instGeneral)[0]; }
+  else if(S.bank==="voc"){ prep=shuffle(BANK.voc).slice(0,3); inst=shuffle(BANK.instVoc)[0]; }
+  else { prep=shuffle([...shuffle(BANK.voc).slice(0,2), shuffle(BANK.general)[0]]); inst=shuffle([...BANK.instGeneral,...BANK.instVoc])[0]; }
+  S.prep=prep; S.inst=inst;
+}
+function steps(n){
+  const names=["준비","구상","면접 녹음","분석 결과"];
+  document.getElementById("steps").replaceChildren(...names.map((x,i)=>$("span",{class:i===n?"on":"",text:(i+1)+". "+x})));
+}
+function stopTick(){ if(tick){clearInterval(tick); tick=null;} }
+function qBlock(q,tag){ return $("div",{class:"q"}, $("span",{class:"tag",text:tag}), $("p",{text:q.t})); }
+function loadHist(){ try{ return JSON.parse(localStorage.getItem("ic_hist")||"[]"); }catch(e){ return []; } }
+function saveHist(h){ try{ localStorage.setItem("ic_hist", JSON.stringify(h.slice(-30))); }catch(e){} }
+
+/* ---------- 1. 준비 ---------- */
+function viewSetup(){
+  stopTick(); steps(0); releaseMic();
+  const bankSel=$("select",{id:"bank"},
+    $("option",{value:"mix",text:"혼합: 전문교과 2문항 + 교직 일반 1문항"}),
+    $("option",{value:"voc",text:"전문교과(직업계고) 중심"}),
+    $("option",{value:"general",text:"교직 일반"}));
+  bankSel.value=S.bank; bankSel.addEventListener("change",()=>{S.bank=bankSel.value; pick(); viewSetup();});
+  const prepSel=$("select",{id:"prep"},
+    $("option",{value:"15",text:"15분 (실전과 동일)"}), $("option",{value:"5",text:"5분 (단축 연습)"}), $("option",{value:"1",text:"1분 (기능 확인용)"}));
+  prepSel.value=String(S.prepMin); prepSel.addEventListener("change",()=>{S.prepMin=Number(prepSel.value);});
+  const srSel=$("select",{id:"sr"},
+    $("option",{value:"on",text:SR?"켜기: 말한 내용을 글자로 받아 적기":"이 브라우저는 지원하지 않음"}),
+    $("option",{value:"off",text:"끄기: 녹음과 말 패턴 분석만"}));
+  srSel.value=(SR&&S.srWanted)?"on":"off"; if(!SR) srSel.disabled=true;
+  srSel.addEventListener("change",()=>{S.srWanted=srSel.value==="on";});
+  const hist=loadHist();
+  const cards=[ $("section",{class:"card"},
+      $("h2",{text:"오늘의 문항 세트"}),
+      $("p",{class:"sub",text:"구상형 3문항과 즉답형 1문항입니다. 즉답형은 면접 중 차례가 되면 공개됩니다."}),
+      ...S.prep.map((q,i)=>qBlock(q,"구상형 "+(i+1))),
+      $("div",{class:"q"}, $("span",{class:"tag",text:"즉답형"}), $("p",{class:"sub",text:"면접 중 공개"})),
+      $("div",{class:"row"},
+        $("div",{class:"grow"}, $("label",{for:"bank",text:"문항 영역"}), bankSel),
+        $("div",{class:"grow"}, $("label",{for:"prep",text:"구상 시간"}), prepSel)),
+      $("div",null, $("label",{for:"sr",text:"음성 받아 적기"}), srSel),
+      $("div",{class:"row"},
+        $("button",{onclick:()=>{S.res={};S.memo="";viewPrep();},text:"구상 시작"}),
+        $("button",{class:"ghost",onclick:()=>{pick();viewSetup();},text:"문항 다시 뽑기"})),
+      $("p",{class:"note",text:"조용한 곳에서 휴대전화를 입에서 한 뼘쯤 떨어뜨려 두고 연습하세요. 첫 녹음 때 마이크 사용을 허용해야 합니다. 문항은 자체 제작 예시이며 기출이 아닙니다."})) ];
+  if(hist.length){
+    cards.push($("section",{class:"card"}, $("h2",{text:"지난 연습 기록"}),
+      $("div",{class:"tbl"}, $("table",null,
+        $("thead",null,$("tr",null,["날짜","말 속도","긴 멈춤","군말","억양 폭"].map(h=>$("th",{text:h})))),
+        $("tbody",null, hist.slice(-5).reverse().map(h=>$("tr",null,
+          $("td",{text:h.d}), $("td",{text:h.rate?h.rate+"자/분":"-"}), $("td",{text:h.long+"회"}), $("td",{text:h.fill+"회"}), $("td",{text:h.range?h.range+"반음":"-"})))))),
+      $("div",{class:"row"}, $("button",{class:"ghost",onclick:()=>{saveHist([]);viewSetup();},text:"기록 지우기"})),
+      $("p",{class:"note",text:"기록은 이 기기에만 저장됩니다."})));
+  }
+  app.replaceChildren(...cards);
+}
+
+/* ---------- 2. 구상 ---------- */
+function viewPrep(){
+  steps(1);
+  const t=$("div",{class:"timer"}, $("span",{text:"남은 구상 시간"}), $("b",{text:"--:--"}));
+  const memo=$("textarea",{id:"memo",placeholder:"구상 메모"}); memo.value=S.memo; memo.addEventListener("input",()=>{S.memo=memo.value;});
+  app.replaceChildren($("section",{class:"card"}, t, ...S.prep.map((q,i)=>qBlock(q,"구상형 "+(i+1))),
+    $("div",null,$("label",{for:"memo",text:"구상 메모"}),memo),
+    $("div",{class:"row"}, $("button",{onclick:startInterview,text:"구상 마치고 면접 시작"}))));
+  const end=Date.now()+S.prepMin*60000, b=t.querySelector("b"); stopTick();
+  const run=()=>{const left=(end-Date.now())/1000; b.textContent=fmt(left); t.classList.toggle("low",left<=120); if(left<=0) startInterview();};
+  run(); tick=setInterval(run,250);
+}
+
+/* ---------- 3. 면접 녹음 ---------- */
+function startInterview(){ stopTick(); S.idx=0; interviewEnd=Date.now()+15*60000; phase="ready"; viewInterview(); }
+function viewInterview(msg){
+  steps(2);
+  const list=order(), q=list[S.idx], isInst=S.idx===list.length-1;
+  const t=$("div",{class:"timer"}, $("span",{text:"남은 면접 시간 (전체 15분)"}), $("b",{text:"--:--"}));
+  meterEl=$("i"); liveEl=$("p",{class:"live","aria-live":"polite",text:"녹음을 시작하면 여기에 받아 적은 내용이 나타납니다."});
+  const btn=$("button",{id:"recbtn",onclick:onRecBtn,text:"답변 시작 (녹음)"});
+  app.replaceChildren($("section",{class:"card"}, t,
+    $("p",{class:"sub",text:"문항 "+(S.idx+1)+" / "+list.length}),
+    qBlock(q, isInst?"즉답형":"구상형 "+(S.idx+1)),
+    $("div",{class:"meter","aria-hidden":"true"}, meterEl), liveEl,
+    msg?$("p",{class:"err",text:msg}):null,
+    $("div",{class:"row"}, btn, $("button",{class:"ghost",id:"skipbtn",onclick:skipQ,text:"이 문항 건너뛰기"})),
+    (!isInst && S.memo)?$("p",{class:"note",text:"구상 메모: "+S.memo}):null));
+  const b=t.querySelector("b"); stopTick();
+  const run=()=>{const left=(interviewEnd-Date.now())/1000; b.textContent=fmt(left); t.classList.toggle("low",left<=120);
+    if(left<=0){ stopTick(); if(phase==="rec") finishQ(true); else if(phase==="ready") viewResult(); }};
+  run(); tick=setInterval(run,250);
+}
+function paintLive(){ if(!liveEl) return; const txt=(srBase+" "+srSess).trim(); liveEl.textContent = (txt+(srInterim?" "+srInterim:"")) || (srOK?"듣는 중입니다.":"녹음 중입니다. "+srNote); }
+function srCompose(results){
+  const parts=[]; let interim="";
+  for(let i=0;i<results.length;i++){ const r=results[i], s=r[0].transcript.trim(); if(!s) continue;
+    if(r.isFinal){ const last=parts[parts.length-1];
+      if(last!==undefined && s.startsWith(last)) parts[parts.length-1]=s; else if(last!==undefined && last.startsWith(s)){} else parts.push(s);
+    } else interim+=(interim?" ":"")+s; }
+  return [parts.join(" "), interim];
+}
+function startSR(){
+  srOK=false; srBase=""; srSess=""; srInterim=""; srNote="받아 적기는 꺼져 있습니다.";
+  if(!SR || !S.srWanted) return;
+  try{
+    recog=new SR(); recog.lang="ko-KR"; recog.continuous=true; recog.interimResults=true;
+    recog.onresult=e=>{ const r=srCompose(e.results); srSess=r[0]; srInterim=r[1]; paintLive(); };
+    recog.onerror=e=>{ if(["not-allowed","service-not-allowed","audio-capture","language-not-supported"].includes(e.error)){ srOK=false; srNote="받아 적기를 쓸 수 없어 녹음만 진행합니다. 결과 화면에서 답변을 직접 입력할 수 있습니다."; paintLive(); } };
+    recog.onend=()=>{ srBase=(srBase+" "+srSess).trim(); srSess=""; srInterim="";
+      if(srEndHook){ const h=srEndHook; srEndHook=null; h(); return; }
+      if(phase==="rec" && srOK){ try{ recog.start(); }catch(e){} } };
+    recog.start(); srOK=true;
+  }catch(e){ srOK=false; srNote="받아 적기를 시작하지 못해 녹음만 진행합니다."; }
+}
+function pitchOf(buf, sr){
+  const n=buf.length>>1, d=new Float32Array(n); let e=0;
+  for(let i=0;i<n;i++){ d[i]=(buf[2*i]+buf[2*i+1])/2; e+=d[i]*d[i]; }
+  if(e/n<1e-5) return 0;
+  const sr2=sr/2, lo=Math.floor(sr2/400), hi=Math.min(n-2,Math.ceil(sr2/75)); let best=0, bl=0;
+  for(let lag=lo; lag<=hi; lag++){ let s=0, e1=0, e2=0; const m=n-lag;
+    for(let i=0;i<m;i++){ const a=d[i], b=d[i+lag]; s+=a*b; e1+=a*a; e2+=b*b; }
+    const c=s/Math.sqrt(e1*e2+1e-12); if(c>best){ best=c; bl=lag; } }
+  return best>0.6 ? sr2/bl : 0;
+}
+function sampleFrame(){
+  if(!analyser) return; const buf=new Float32Array(analyser.fftSize); analyser.getFloatTimeDomainData(buf);
+  let s=0; for(let i=0;i<buf.length;i++) s+=buf[i]*buf[i];
+  const rms=Math.sqrt(s/buf.length), db=20*Math.log10(rms+1e-7);
+  frames.push([(performance.now()-t0)/1000, db, rms>0.004?pitchOf(buf, actx.sampleRate):0]);
+  if(meterEl) meterEl.style.width=Math.max(0,Math.min(100,(db+60)/50*100))+"%";
+}
+async function onRecBtn(){
+  const btn=document.getElementById("recbtn");
+  if(phase==="ready"){
+    btn.disabled=true;
+    try{
+      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("nomedia");
+      if(!stream) stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:false}});
+      if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)();
+      await actx.resume();
+      srcNode=actx.createMediaStreamSource(stream); analyser=actx.createAnalyser(); analyser.fftSize=2048; srcNode.connect(analyser);
+      chunks=[]; rec=null;
+      if(window.MediaRecorder){ rec=new MediaRecorder(stream); rec.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); }; rec.start(); }
+      frames=[]; t0=performance.now(); sampler=setInterval(sampleFrame,50);
+      phase="rec"; startSR(); paintLive();
+      try{ if(navigator.wakeLock) wake=await navigator.wakeLock.request("screen"); }catch(e){}
+      btn.disabled=false; btn.classList.add("rec"); btn.textContent="이상입니다. 답변 종료";
+      const sk=document.getElementById("skipbtn"); if(sk) sk.hidden=true;
+    }catch(e){
+      phase="ready";
+      viewInterview(e&&e.name==="NotAllowedError" ? "마이크 사용이 거부되었습니다. 주소창의 자물쇠 표시에서 마이크를 허용한 뒤 다시 눌러 주세요."
+        : "마이크를 사용할 수 없습니다. https 주소로 접속했는지, 다른 앱이 마이크를 쓰고 있지 않은지 확인해 주세요.");
+    }
+  } else if(phase==="rec"){ btn.disabled=true; finishQ(false); }
+}
+async function finishQ(timeUp){
+  phase="stopping"; if(sampler){ clearInterval(sampler); sampler=null; }
+  const q=order()[S.idx], dur=frames.length?frames[frames.length-1][0]:0;
+  let url="";
+  if(rec && rec.state!=="inactive"){
+    const blob=await new Promise(r=>{ rec.onstop=()=>r(new Blob(chunks,{type:rec.mimeType||"audio/webm"})); try{rec.stop();}catch(e){r(null);} });
+    if(blob && blob.size) url=URL.createObjectURL(blob);
+  }
+  if(recog && srOK){ await new Promise(r=>{ const to=setTimeout(()=>{srEndHook=null;r();},1500); srEndHook=()=>{clearTimeout(to);r();}; try{recog.stop();}catch(e){clearTimeout(to);srEndHook=null;r();} }); }
+  const text=(srBase+" "+srSess).trim(); srOK=false;
+  try{ if(srcNode) srcNode.disconnect(); }catch(e){} srcNode=null; analyser=null;
+  S.res[q.id]={frames:frames.slice(), dur, url, text, hadSR: !!(SR&&S.srWanted)};
+  frames=[]; phase="ready";
+  if(timeUp || S.idx>=order().length-1) viewResult(); else { S.idx++; viewInterview(); }
+}
+function skipQ(){ if(phase!=="ready") return; if(S.idx>=order().length-1) viewResult(); else { S.idx++; viewInterview(); } }
+function releaseMic(){
+  if(sampler){ clearInterval(sampler); sampler=null; }
+  try{ if(recog) recog.abort(); }catch(e){}
+  try{ if(rec && rec.state!=="inactive") rec.stop(); }catch(e){}
+  if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
+  try{ if(wake) wake.release(); }catch(e){} wake=null; phase="ready";
+}
+
+/* ---------- 분석 ---------- */
+function runsOf(v, ts, dur){ const out=[]; for(let i=0;i<v.length;i++){ if(!out.length || out[out.length-1].v!==v[i]) out.push({v:v[i], s:ts[i], e:0, i0:i}); }
+  for(let k=0;k<out.length;k++) out[k].e = k+1<out.length ? out[k+1].s : dur; return out; }
+function analyzeAudio(fr){
+  const dur=fr.length?fr[fr.length-1][0]:0; if(fr.length<20 || dur<1) return null;
+  const ts=fr.map(f=>f[0]), db=fr.map(f=>f[1]);
+  const floor=pct(db,.1), top=pct(db,.95), span=top-floor;
+  if(span<6) return {dur, silent:true, floor, top};
+  const thr=floor+Math.max(8, span*0.35);
+  let v=db.map(x=>x>thr);
+  let rs=runsOf(v,ts,dur);
+  rs.forEach((r,k)=>{ if(!r.v && k>0 && k<rs.length-1 && r.e-r.s<0.25){ for(let i=r.i0;i<v.length && ts[i]<r.e;i++) v[i]=true; } });
+  rs=runsOf(v,ts,dur);
+  rs.forEach(r=>{ if(r.v && r.e-r.s<0.1){ for(let i=r.i0;i<v.length && ts[i]<r.e;i++) v[i]=false; } });
+  rs=runsOf(v,ts,dur);
+  const voicedRuns=rs.filter(r=>r.v); if(!voicedRuns.length) return {dur, silent:true, floor, top};
+  const first=voicedRuns[0].s, last=voicedRuns[voicedRuns.length-1].e;
+  const pauses=rs.filter(r=>!r.v && r.s>=first && r.e<=last && r.e-r.s>=0.7).map(r=>({s:r.s,e:r.e,d:r.e-r.s}));
+  const speak=voicedRuns.reduce((a,r)=>a+(r.e-r.s),0);
+  const vdb=[], vt=[], pit=[];
+  fr.forEach((f,i)=>{ if(v[i]){ vdb.push(f[1]); vt.push(f[0]); if(f[2]>0) pit.push(f[2]); } });
+  const third=(last-first)/3, a=[], c=[];
+  vdb.forEach((x,i)=>{ if(vt[i]<first+third) a.push(x); else if(vt[i]>last-third) c.push(x); });
+  const m=mean(vdb), sd=Math.sqrt(mean(vdb.map(x=>(x-m)*(x-m))));
+  let pm=0, pr=0; if(pit.length>=20){ pm=pct(pit,.5); pr=12*Math.log2(pct(pit,.9)/pct(pit,.1)); }
+  return {dur, silent:false, floor, top, thr, latency:first, speak, pauses,
+    pauseTotal:pauses.reduce((x,p)=>x+p.d,0), longCount:pauses.filter(p=>p.d>=2).length,
+    longest:pauses.reduce((x,p)=>Math.max(x,p.d),0), volSd:sd, volTrend:(a.length&&c.length)?mean(c)-mean(a):0,
+    pitchMed:pm, pitchRange:pr, voiced:v};
+}
+function analyzeText(text, q){
+  const chars=(text.match(/[가-힣]/g)||[]).length;
+  const need=q.c.reduce((s,x)=>{const m=x.match(/(\d+)가지/); return s+(m?Number(m[1]):0);},0);
+  const sent=Math.max(1,(text.match(/(니다|니까|세요|어요|아요|습니다)(?=[\s.?!,]|$)/g)||[]).length);
+  return {chars, fill:(text.match(FILLERS)||[]).length, mark:(text.match(MARKERS)||[]).length, hedge:(text.match(HEDGES)||[]).length,
+    need, closing:/이상입니다/.test(text), sent, sentLen: chars?Math.round(chars/sent):0};
+}
+function judge(a, x, isInst){
+  const out=[]; const add=(lv,t)=>out.push({lv,t});
+  if(!a) return out;
+  if(a.silent){ add("bad","음성이 거의 감지되지 않음"); return out; }
+  const maxT=isInst?180:240;
+  if(a.dur>maxT) add("no","답변 시간 김 ("+fmt(a.dur)+")"); else if(a.dur<(isInst?30:60)) add("no","답변 시간 짧음 ("+fmt(a.dur)+")"); else add("ok","답변 시간 적정");
+  if(a.latency>5) add("no","첫 말까지 "+a.latency.toFixed(1)+"초");
+  if(a.longCount>=3) add("no","2초 이상 멈춤 "+a.longCount+"회"); else add("ok","긴 멈춤 적음");
+  if(x.chars>=30){ const r=Math.round(x.chars/(a.speak/60)); if(r>380) add("no","말이 빠름 ("+r+"자/분)"); else if(r<250) add("no","말이 느림 ("+r+"자/분)"); else add("ok","말 속도 적정"); }
+  if(a.pitchRange){ if(a.pitchRange<4) add("no","억양이 단조로움"); else add("ok","억양 변화 있음"); }
+  if(a.volTrend<=-4) add("no","뒤로 갈수록 목소리 작아짐");
+  if(x.chars>=30){
+    if(x.fill>=4) add("no","군말 "+x.fill+"회");
+    if(x.need>=2){ if(x.mark>=Math.min(x.need,2)) add("ok","구조 표지 사용"); else add("no","'첫째, 둘째' 같은 구조 표지 부족"); }
+    if(x.hedge>=3) add("no","'~것 같습니다' 반복 "+x.hedge+"회");
+    if(!x.closing) add("no","'이상입니다' 마무리 없음");
+  }
+  return out;
+}
+function drawTimeline(cv, r, a){
+  const W=cv.clientWidth||600, H=120, dpr=window.devicePixelRatio||1; cv.width=W*dpr; cv.height=H*dpr;
+  const g=cv.getContext("2d"); g.scale(dpr,dpr); g.clearRect(0,0,W,H);
+  if(!a || !r.frames.length) return;
+  const dur=a.dur, X=t=>t/dur*W;
+  if(!a.silent){ g.fillStyle=cssVar("--warn"); g.globalAlpha=.22; a.pauses.forEach(p=>g.fillRect(X(p.s),0,Math.max(1,X(p.e)-X(p.s)),H)); g.globalAlpha=1; }
+  const lo=a.floor, hi=a.top+3;
+  g.fillStyle=cssVar("--accent"); g.globalAlpha=.75; g.beginPath(); g.moveTo(0,H);
+  r.frames.forEach(f=>{ const y=H-Math.max(0,Math.min(1,(f[1]-lo)/(hi-lo)))*(H*0.62); g.lineTo(X(f[0]),y); });
+  g.lineTo(W,H); g.closePath(); g.fill(); g.globalAlpha=1;
+  const ps=r.frames.filter((f,i)=>f[2]>0 && (!a.voiced || a.voiced[i])).map(f=>f[2]);
+  if(ps.length>=20){ const pl=Math.log2(pct(ps,.05)), ph=Math.log2(pct(ps,.95))+1e-6; g.fillStyle=cssVar("--good");
+    r.frames.forEach((f,i)=>{ if(f[2]>0 && (!a.voiced || a.voiced[i])){ const y=6+(1-Math.max(0,Math.min(1,(Math.log2(f[2])-pl)/(ph-pl))))*(H*0.3); g.fillRect(X(f[0]),y,2,2); } }); }
+}
+
+/* ---------- 4. 결과 ---------- */
+function viewResult(){
+  steps(3); stopTick(); releaseMic();
+  const list=order(), out=[], draws=[]; let agg={chars:0,speak:0,long:0,fill:0,ranges:[]};
+  const answered=list.filter(q=>S.res[q.id]);
+  if(!answered.length){ app.replaceChildren($("section",{class:"card"}, $("h2",{text:"녹음된 답변이 없습니다"}), $("div",{class:"row"}, $("button",{onclick:()=>{pick();viewSetup();},text:"처음으로"})))); return; }
+  list.forEach((q,i)=>{
+    const r=S.res[q.id], isInst=i===list.length-1, tag=isInst?"즉답형":"구상형 "+(i+1);
+    if(!r){ out.push($("section",{class:"card"}, qBlock(q,tag), $("p",{class:"sub",text:"건너뛴 문항입니다."}))); return; }
+    const a=analyzeAudio(r.frames); r.a=a;
+    const card=$("section",{class:"card"}); out.push(card);
+    const paint=()=>{
+      const x=analyzeText(r.text,q), js=judge(a,x,isInst);
+      const ta=$("textarea",{id:"tx-"+q.id,placeholder:"받아 적은 내용이 없습니다. 다시 들으며 직접 입력하거나 키보드의 음성 입력을 쓰세요."}); ta.value=r.text;
+      ta.addEventListener("change",()=>{ r.text=ta.value.trim(); paint(); drawTimeline(card.querySelector("canvas"),r,a); });
+      const cv=$("canvas",{role:"img","aria-label":"시간에 따른 음량, 멈춤, 음높이"});
+      const cells=[]; const cell=(k,v)=>cells.push($("div",{class:"cell"}, $("span",{text:k}), $("b",{text:v})));
+      if(a && !a.silent){
+        cell("답변 시간", fmt(a.dur)); cell("실제 말한 시간", fmt(a.speak)); cell("첫 말까지", a.latency.toFixed(1)+"초");
+        cell("멈춤(0.7초 이상)", a.pauses.length+"회"); cell("긴 멈춤(2초 이상)", a.longCount+"회"); cell("가장 긴 멈춤", a.longest.toFixed(1)+"초");
+        cell("말 속도(멈춤 제외)", x.chars>=30?Math.round(x.chars/(a.speak/60))+"자/분":"-");
+        cell("억양 폭", a.pitchRange?a.pitchRange.toFixed(1)+"반음":"-"); cell("후반 음량 변화", (a.volTrend>=0?"+":"")+a.volTrend.toFixed(1)+"dB");
+      } else if(a){ cell("답변 시간", fmt(a.dur)); }
+      cell("글자 수", String(x.chars)); cell("군말", x.fill+"회"); cell("구조 표지", x.mark+"개 / 요구 "+x.need+"가지");
+      card.replaceChildren(qBlock(q,tag),
+        r.url?$("audio",{controls:"",src:r.url,preload:"metadata"}):null,
+        $("div",{class:"chips"}, js.map(j=>$("span",{class:"chip "+j.lv,text:j.t}))),
+        cv, $("div",{class:"legend"},
+          $("span",null,$("i",{style:"background:var(--accent)"}),"음량"), $("span",null,$("i",{style:"background:var(--warn);opacity:.5"}),"멈춤"), $("span",null,$("i",{style:"background:var(--good)"}),"음높이")),
+        $("div",{class:"grid"}, cells),
+        $("div",null,$("label",{for:"tx-"+q.id,text:"받아 적은 답변 (틀린 글자는 고쳐 주세요)"}),ta));
+      return cv;
+    };
+    const cv=paint(); draws.push(()=>drawTimeline(card.querySelector("canvas"),r,a));
+    const x=analyzeText(r.text,q);
+    if(a && !a.silent){ agg.speak+=a.speak; agg.long+=a.longCount; if(a.pitchRange) agg.ranges.push(a.pitchRange); if(x.chars>=30) agg.chars+=x.chars; }
+    agg.fill+=x.fill;
+  });
+  const msg=$("span",{class:"sub"}), box=$("textarea",{id:"promptbox",readonly:""}); box.hidden=true;
+  out.push($("section",{class:"card"}, $("h2",{text:"내용 분석은 AI에게"}),
+    $("p",{class:"sub",text:"아래 버튼을 누르면 채점 기준, 문항, 답변, 말 패턴 수치가 하나의 지시문으로 복사됩니다. Claude 같은 AI 대화창에 붙여 넣으면 평가요소별 점수와 고칠 점을 받을 수 있습니다."}),
+    $("div",{class:"row"},
+      $("button",{onclick:()=>copyPrompt(msg,box),text:"분석용 지시문 복사"}),
+      $("a",{class:"btn ghost",href:"https://claude.ai/new",target:"_blank",rel:"noopener",text:"Claude 열기"}), msg),
+    box,
+    $("div",{class:"row"}, $("button",{class:"ghost",onclick:()=>{pick();viewSetup();},text:"새 문항으로 다시 연습"})),
+    $("p",{class:"note",text:"말 패턴 판정은 참고 기준입니다. 주변 소음, 마이크 거리, 받아 적기 오류에 따라 달라질 수 있으며 실제 채점과는 무관합니다."})));
+  app.replaceChildren(...out); window.scrollTo(0,0);
+  requestAnimationFrame(()=>draws.forEach(f=>f()));
+  const h=loadHist(); const d=new Date();
+  h.push({d:(d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"),
+    rate:(agg.chars&&agg.speak)?Math.round(agg.chars/(agg.speak/60)):0, long:agg.long, fill:agg.fill, range:agg.ranges.length?Math.round(mean(agg.ranges)*10)/10:0});
+  saveHist(h);
+}
+function buildPrompt(){
+  const list=order();
+  const data=list.map((q,i)=>{ const r=S.res[q.id]; if(!r) return {type:i===list.length-1?"즉답형":"구상형", question:q.t, required_conditions:q.c, answer:"", skipped:true};
+    const a=r.a, x=analyzeText(r.text,q); const o={type:i===list.length-1?"즉답형":"구상형", question:q.t, required_conditions:q.c, answer:r.text};
+    if(a && !a.silent){ o.speech={answer_seconds:Math.round(a.dur), speaking_seconds:Math.round(a.speak), seconds_before_first_word:Number(a.latency.toFixed(1)),
+      pauses_over_0_7s:a.pauses.length, pauses_over_2s:a.longCount, longest_pause_seconds:Number(a.longest.toFixed(1)),
+      syllables_per_minute_excluding_pauses:x.chars>=30?Math.round(x.chars/(a.speak/60)):null, pitch_range_semitones:a.pitchRange?Number(a.pitchRange.toFixed(1)):null,
+      volume_change_late_vs_early_db:Number(a.volTrend.toFixed(1)), filler_words:x.fill, structure_markers:x.mark}; }
+    return o; });
+  return [
+"당신은 서울특별시교육청 중등교사 임용 2차 교직적성 심층면접을 여러 해 평가한 평가위원입니다. 아래 응시자 답변을 연습용으로 진단해 주십시오.",
+"시험 형식: 구상 15분, 면접 15분. 구상형 3문항과 즉답형 1문항. 평가 범위는 교사로서의 적성, 교직관, 인격 및 소양, 학생과의 소통·지도 능력입니다.",
+"응시자는 직업계고 전문교과(공업계) 지원자일 수 있습니다. 현장실습, 실습 안전, 산학협력, 취업 지도 맥락을 아는 평가위원의 눈으로 보십시오.",
+"평가요소 6개를 각각 0~5점 정수로 채점하십시오(5 매우 우수, 3 보통, 1 미흡, 0 무응답): "+CRITERIA.join(" / "),
+"채점 원칙: 1) 문항이 요구한 개수와 관점을 실제로 채웠는지 조건별로 판정. 2) 답변에 없는 내용을 있다고 보지 말 것. 3) 빈 답변과 건너뛴 문항은 0점 처리하고 강점을 지어내지 말 것. 4) 후하게 주지 말고 실제 평가처럼 변별할 것. 5) 음성 인식 전사라 띄어쓰기·오탈자는 감점하지 말 것. 6) 특정 교육청 정책명을 지어내지 말 것.",
+"speech 항목은 앱이 녹음에서 측정한 말 패턴 수치입니다(멈춤, 말 속도는 분당 글자 수, 억양 폭은 반음, 후반 음량 변화는 dB). '전달력·시간 배분'은 이 수치와 두괄식 여부를 근거로 채점하고, 수치를 인용해 설명하십시오. 구상형은 문항당 3~4분 이내, 즉답형은 2~3분 이내가 적정입니다.",
+"출력 형식: (1) 종합 총평 2~3문장과 100점 환산 점수(연습용임을 표시) (2) 평가요소별 점수와 근거 표 (3) 문항별로 조건 충족 판정, 잘한 점, 고칠 점, 3분 안에 말할 수 있는 개선 답변 예시 4~6문장, 예상 추가질문 1개 (4) 말 패턴에서 가장 먼저 고칠 점 2가지. 한국어 격식체로 작성하십시오.",
+"문항과 답변 데이터:", JSON.stringify(data, null, 1)
+  ].join("\n\n");
+}
+function copyPrompt(msg, box){
+  const p=buildPrompt();
+  const fail=()=>{ box.hidden=false; box.value=p; box.focus(); box.select(); msg.textContent="자동 복사가 막혀 있습니다. 아래 글을 전체 선택해 복사해 주세요."; };
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(p).then(()=>{ msg.textContent="복사했습니다. AI 대화창에 붙여 넣으세요."; }).catch(fail); } else fail();
+}
+window.addEventListener("pagehide", releaseMic);
+pick(); viewSetup();
+</script>
+</body>
+</html>
